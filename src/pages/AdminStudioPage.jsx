@@ -78,7 +78,7 @@ export default function AdminStudioPage() {
       .order("created_at", { ascending: false });
 
     if (error) {
-      console.error("Gagal memuat kursus:", error.message);
+      console.error("Gagal memua kursus:", error.message);
     } else {
       const normalized = (data || []).map((c) => ({
         ...c,
