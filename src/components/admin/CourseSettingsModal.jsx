@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { X, Save, Plus, Lock, CreditCard, Image as ImageIcon } from "lucide-react";
+import {
+  X,
+  Save,
+  Plus,
+  Lock,
+  CreditCard,
+  Image as ImageIcon,
+  GraduationCap,
+} from "lucide-react";
 import { supabase } from "../../lib/supabase";
 
 function slugify(text) {
@@ -14,6 +22,9 @@ function slugify(text) {
 export default function CourseSettingsModal({
   isOpen,
   course, // null = mode Buat Kelas Baru, object = mode Edit Pengaturan Kelas
+  teachers = [],
+  isAdmin = true,
+  currentUserId = null,
   onClose,
   onSaved,
   flash,
@@ -22,6 +33,7 @@ export default function CourseSettingsModal({
   const [description, setDescription] = useState("");
   const [level, setLevel] = useState("Beginner");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
+  const [teacherId, setTeacherId] = useState("");
   const [isPublished, setIsPublished] = useState(true);
   const [isPaid, setIsPaid] = useState(false);
   const [price, setPrice] = useState("");
@@ -37,6 +49,7 @@ export default function CourseSettingsModal({
       setDescription(course.description || "");
       setLevel(course.level || "Beginner");
       setThumbnailUrl(course.thumbnail_url || "");
+      setTeacherId(course.teacher_id || "");
       setIsPublished(Boolean(course.is_published));
       setIsPaid(Boolean(course.is_paid));
       setPrice(course.price ? String(course.price) : "");
@@ -50,6 +63,7 @@ export default function CourseSettingsModal({
       setDescription("");
       setLevel("Beginner");
       setThumbnailUrl("");
+      setTeacherId(!isAdmin && currentUserId ? currentUserId : "");
       setIsPublished(true);
       setIsPaid(false);
       setPrice("");
@@ -57,7 +71,7 @@ export default function CourseSettingsModal({
       setIsPrivate(false);
       setInviteCode("");
     }
-  }, [isOpen, course]);
+  }, [isOpen, course, isAdmin, currentUserId]);
 
   if (!isOpen) return null;
 
@@ -82,6 +96,7 @@ export default function CourseSettingsModal({
       description: description.trim(),
       level,
       thumbnail_url: thumbnailUrl.trim() || null,
+      teacher_id: teacherId || null,
       is_published: isPublished,
       is_paid: isPaid,
       price: isPaid ? Number(price) : 0,
@@ -219,6 +234,27 @@ export default function CourseSettingsModal({
                   className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-600 focus:outline-none"
                 />
               </div>
+
+              {isAdmin && (
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 font-semibold">
+                    <GraduationCap className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+                    <span>Pengajar / Teacher Kelas</span>
+                  </label>
+                  <select
+                    value={teacherId}
+                    onChange={(e) => setTeacherId(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
+                  >
+                    <option value="">-- Belum Ditentukan --</option>
+                    {teachers.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.full_name || t.username} ({t.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* KOLOM KANAN: HARGA & AKSES PRIVAT */}

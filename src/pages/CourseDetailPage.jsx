@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   FileCode2,
+  GraduationCap,
   Layers,
   Lock,
   PlayCircle,
@@ -56,6 +57,7 @@ export default function CourseDetailPage() {
           `
           id, slug, title, description, level, thumbnail_url, is_published,
           is_private, invite_code, is_paid, price, discount_price,
+          teacher:profiles!courses_teacher_id_fkey ( id, full_name, username, avatar_url ),
           chapters (
             id, title, order_index,
             lessons (
@@ -367,6 +369,28 @@ export default function CourseDetailPage() {
                 <span>{allLessons.length} Modul Materi</span>
               </span>
             </div>
+
+            {/* Badge Pengajar / Teacher */}
+            {course.teacher?.full_name && (
+              <div className="pt-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs">
+                  <GraduationCap className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                  <span className="text-[var(--text-secondary)]">Pengajar:</span>
+                  {course.teacher.username ? (
+                    <Link
+                      to={`/users/${course.teacher.username}`}
+                      className="font-bold text-amber-700 hover:underline dark:text-amber-400"
+                    >
+                      {course.teacher.full_name}
+                    </Link>
+                  ) : (
+                    <strong className="font-bold">
+                      {course.teacher.full_name}
+                    </strong>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Box Akses / Checkout & Kupon */}

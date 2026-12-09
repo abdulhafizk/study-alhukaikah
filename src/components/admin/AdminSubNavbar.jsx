@@ -1,4 +1,11 @@
-import { BookOpen, Users, Tag, CreditCard, FileCode2 } from "lucide-react";
+import {
+  BookOpen,
+  Users,
+  Tag,
+  CreditCard,
+  FileCode2,
+  Ticket,
+} from "lucide-react";
 
 export default function AdminSubNavbar({
   activeTab,
@@ -6,6 +13,7 @@ export default function AdminSubNavbar({
   counts,
   pendingOrdersCount,
   pendingSubsCount,
+  isAdmin = true,
 }) {
   const adminNavItems = [
     {
@@ -13,18 +21,28 @@ export default function AdminSubNavbar({
       label: "Kurikulum & Kuis",
       icon: BookOpen,
       badge: counts.courses,
+      visible: true,
     },
     {
       id: "students",
       label: "Peserta Kelas",
       icon: Users,
       badge: counts.enrollments,
+      visible: true,
+    },
+    {
+      id: "referrals",
+      label: "Kode Referral",
+      icon: Ticket,
+      badge: counts.referrals || 0,
+      visible: isAdmin,
     },
     {
       id: "coupons",
       label: "Kupon Diskon",
       icon: Tag,
       badge: counts.coupons,
+      visible: isAdmin,
     },
     {
       id: "orders",
@@ -32,6 +50,7 @@ export default function AdminSubNavbar({
       icon: CreditCard,
       badge: counts.orders,
       alertBadge: pendingOrdersCount > 0 ? `${pendingOrdersCount} Pending` : null,
+      visible: isAdmin,
     },
     {
       id: "submissions",
@@ -39,8 +58,9 @@ export default function AdminSubNavbar({
       icon: FileCode2,
       badge: counts.submissions,
       alertBadge: pendingSubsCount > 0 ? `${pendingSubsCount} Baru` : null,
+      visible: true,
     },
-  ];
+  ].filter((item) => item.visible);
 
   return (
     <nav
@@ -85,7 +105,7 @@ export default function AdminSubNavbar({
         </div>
 
         <span className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400 lg:inline">
-          Admin Studio
+          {isAdmin ? "Admin Studio" : "Studio Pengajar"}
         </span>
       </div>
     </nav>

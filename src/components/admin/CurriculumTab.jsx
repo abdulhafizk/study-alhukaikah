@@ -8,6 +8,7 @@ import {
   Users,
   ArrowRight,
   BookOpen,
+  GraduationCap,
 } from "lucide-react";
 import { formatRupiah } from "../../utils/billing";
 import CourseSettingsModal from "./CourseSettingsModal";
@@ -15,6 +16,9 @@ import CourseWorkspace from "./CourseWorkspace";
 
 export default function CurriculumTab({
   courses,
+  teachers = [],
+  isAdmin = true,
+  currentUserId = null,
   selectedCourseId,
   setSelectedCourseId,
   loading,
@@ -24,10 +28,7 @@ export default function CurriculumTab({
   onViewStudents,
   flash,
 }) {
-  // null = tampilan grid semua kelas (Page 1), string = ID kelas yang sedang dibuka (Page 2)
   const [workspaceCourseId, setWorkspaceCourseId] = useState(null);
-
-  // State modal Buat Kelas Baru / Pengaturan Kelas
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [editingCourseSettings, setEditingCourseSettings] = useState(null);
 
@@ -48,7 +49,6 @@ export default function CurriculumTab({
   return (
     <>
       {activeWorkspaceCourse ? (
-        /* PAGE 2: WORKSPACE BAB & MODUL MATERI KELAS */
         <CourseWorkspace
           course={activeWorkspaceCourse}
           studentCount={
@@ -62,7 +62,6 @@ export default function CurriculumTab({
           flash={flash}
         />
       ) : (
-        /* PAGE 1: KATALOG KELOLA KELAS (GRID KARTU + TOMBOL SETTING) */
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
             <div>
@@ -70,11 +69,14 @@ export default function CurriculumTab({
                 Manajemen Kurikulum
               </p>
               <h2 className="mt-1 text-lg font-bold">
-                Daftar Kelas ({courses.length})
+                {isAdmin
+                  ? `Daftar Semua Kelas (${courses.length})`
+                  : `Kelas yang Saya Ampu (${courses.length})`}
               </h2>
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                 Pilih kelas untuk menyusun bab & materi, atau klik ikon
-                pengaturan untuk mengatur harga, cover, dan akses privat.
+                pengaturan untuk mengatur harga, pengajar, cover, dan akses
+                privat.
               </p>
             </div>
 
@@ -95,7 +97,7 @@ export default function CurriculumTab({
           ) : courses.length === 0 ? (
             <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center">
               <p className="text-xs text-[var(--text-secondary)]">
-                Belum ada kelas yang dibuat.
+                Belum ada kelas yang tersedia.
               </p>
               <button
                 type="button"
@@ -123,7 +125,6 @@ export default function CurriculumTab({
                     className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-600/60"
                   >
                     <div>
-                      {/* Thumbnail / Header Kartu */}
                       <div className="relative h-36 w-full bg-[var(--bg-subtle)]">
                         {course.thumbnail_url ? (
                           <img
@@ -137,7 +138,6 @@ export default function CurriculumTab({
                           </div>
                         )}
 
-                        {/* Badge Status & Privat di Atas Cover */}
                         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md ${
@@ -157,12 +157,11 @@ export default function CurriculumTab({
                           )}
                         </div>
 
-                        {/* Tombol Setting & Hapus di Pojok Kanan Atas */}
                         <div className="absolute right-3 top-3 flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditCourseSettingsModal(course)}
-                            title="Pengaturan Kelas (Harga, Cover, Privat, Status)"
+                            title="Pengaturan Kelas"
                             className="cursor-pointer rounded-full bg-stone-950/80 p-2 text-white backdrop-blur-md transition hover:bg-amber-500 hover:text-stone-950"
                           >
                             <Settings className="h-3.5 w-3.5" />
@@ -178,7 +177,6 @@ export default function CurriculumTab({
                         </div>
                       </div>
 
-                      {/* Isi Kartu */}
                       <div className="p-5">
                         <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-secondary)]">
                           <span>{course.level}</span>
@@ -195,15 +193,22 @@ export default function CurriculumTab({
                           {course.title}
                         </h3>
 
+                        {/* Badge Pengajar Kelas */}
+                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                          <GraduationCap className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                          <span>
+                            {course.teacher?.full_name || "Belum ada pengajar"}
+                          </span>
+                        </div>
+
                         {course.description && (
-                          <p className="mt-1.5 line-clamp-2 text-xs text-[var(--text-secondary)]">
+                          <p className="mt-2 line-clamp-2 text-xs text-[var(--text-secondary)]">
                             {course.description}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    {/* Footer Kartu */}
                     <div className="border-t border-[var(--border-hairline)] px-5 py-3.5">
                       <div className="mb-3 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                         <span className="inline-flex items-center gap-1">
@@ -239,10 +244,12 @@ export default function CurriculumTab({
         </div>
       )}
 
-      {/* MODAL BUAT KELAS BARU / PENGATURAN KELAS */}
       <CourseSettingsModal
         isOpen={settingsModalOpen}
         course={editingCourseSettings}
+        teachers={teachers}
+        isAdmin={isAdmin}
+        currentUserId={currentUserId}
         onClose={() => setSettingsModalOpen(false)}
         onSaved={async (savedCourseId) => {
           await onRefreshCourses();

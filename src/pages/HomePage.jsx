@@ -8,7 +8,7 @@ import CourseCard from "../components/course/CourseCard";
 const LEVELS = ["Semua", "Beginner", "Intermediate", "Advanced"];
 
 export default function HomePage() {
-  const { user, isAuthenticated, isAdmin } = useAuth();
+  const { user, isAuthenticated, isAdmin, isStaff } = useAuth();
   const [courses, setCourses] = useState([]);
   const [enrolledIds, setEnrolledIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -30,7 +30,12 @@ export default function HomePage() {
           description,
           level,
           thumbnail_url,
+          is_paid,
+          price,
+          discount_price,
+          is_private,
           created_at,
+          teacher:profiles!courses_teacher_id_fkey ( id, full_name, username, avatar_url ),
           chapters (
             id,
             lessons ( id )
@@ -77,7 +82,8 @@ export default function HomePage() {
       const matchQuery =
         !q ||
         course.title?.toLowerCase().includes(q) ||
-        course.description?.toLowerCase().includes(q);
+        course.description?.toLowerCase().includes(q) ||
+        course.teacher?.full_name?.toLowerCase().includes(q);
       return matchLevel && matchQuery;
     });
   }, [courses, selectedLevel, searchQuery]);
@@ -123,12 +129,12 @@ export default function HomePage() {
               </Link>
             )}
 
-            {isAdmin && (
+            {(isStaff || isAdmin) && (
               <Link
                 to="/admin"
                 className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs font-semibold transition hover:border-amber-600/45"
               >
-                Studio Pengajar
+                {isAdmin ? "Studio Admin" : "Studio Pengajar"}
               </Link>
             )}
           </div>
@@ -168,7 +174,7 @@ export default function HomePage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kelas (mis. HTML, React)..."
+              placeholder="Cari kelas atau pengajar..."
               className="w-full rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 pl-10 pr-4 text-xs focus:border-amber-600 focus:outline-none"
             />
           </div>

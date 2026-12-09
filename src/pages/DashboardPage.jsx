@@ -14,6 +14,7 @@ import {
   Lock,
   UserCheck,
   Pencil,
+  Ticket,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { formatRupiah } from "../utils/billing";
@@ -26,6 +27,14 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("courses");
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+
+  // State Klaim Kode Referral
+  const [referralInput, setReferralInput] = useState("");
+  const [redeeming, setRedeeming] = useState(false);
+  const [referralFeedback, setReferralFeedback] = useState({
+    type: "",
+    text: "",
+  });
 
   const [enrolledCourses, setEnrolledCourses] = useState([]);
   const [recommendedCourses, setRecommendedCourses] = useState([]);
@@ -192,6 +201,31 @@ export default function DashboardPage() {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
+  const handleRedeemReferral = async (e) => {
+    e.preventDefault();
+    if (!referralInput.trim()) return;
+    setRedeeming(true);
+    setReferralFeedback({ type: "", text: "" });
+
+    const { data, error } = await supabase.rpc("redeem_referral_code", {
+      input_code: referralInput.trim(),
+    });
+
+    setRedeeming(false);
+
+    if (error) {
+      setReferralFeedback({ type: "error", text: error.message });
+      return;
+    }
+
+    setReferralInput("");
+    setReferralFeedback({
+      type: "success",
+      text: `Berhasil bergabung ke paket "${data.title}" (${data.enrolled_courses} kelas baru terbuka).`,
+    });
+    await fetchDashboardData();
+  };
+
   const continueCourse =
     enrolledCourses.find((c) => c.percentage < 100 && c.nextLesson) || null;
 
@@ -203,7 +237,7 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
       {/* BANNER HEADER & RINGKASAN STATISTIK */}
       <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
           <div>
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400">
               <Sparkles className="h-3.5 w-3.5" />
@@ -240,6 +274,44 @@ export default function DashboardPage() {
                 </span>
               </button>
             </div>
+
+            {/* FORM KLAIM KODE REFERRAL PAKET KELAS */}
+            <form
+              onSubmit={handleRedeemReferral}
+              className="mt-4 flex max-w-md items-center gap-2"
+            >
+              <div className="relative flex-1">
+                <Ticket className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-600 dark:text-amber-400" />
+                <input
+                  type="text"
+                  value={referralInput}
+                  onChange={(e) =>
+                    setReferralInput(e.target.value.toUpperCase())
+                  }
+                  placeholder="Punya Kode Referral? Masukkan kode..."
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3 font-mono text-xs uppercase focus:border-amber-600 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={redeeming || !referralInput.trim()}
+                className="shrink-0 cursor-pointer rounded-xl bg-amber-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+              >
+                {redeeming ? "..." : "Klaim Kode"}
+              </button>
+            </form>
+
+            {referralFeedback.text && (
+              <p
+                className={`mt-2 text-xs font-medium ${
+                  referralFeedback.type === "error"
+                    ? "text-red-500"
+                    : "text-emerald-600 dark:text-emerald-400"
+                }`}
+              >
+                {referralFeedback.text}
+              </p>
+            )}
           </div>
 
           {/* 4 KARTU METRIK MINI */}
@@ -384,8 +456,8 @@ export default function DashboardPage() {
                   Kamu belum mengambil kelas apa pun
                 </h2>
                 <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">
-                  Pilih kelas dari katalog untuk mulai belajar, mengerjakan
-                  kuis, dan melacak progres belajarmu.
+                  Pilih kelas dari katalog untuk mulai belajar, atau masukkan
+                  Kode Referral di atas jika kamu mengikuti program kelas khusus.
                 </p>
                 <Link
                   to="/"

@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { useAuth } from "../contexts/AuthContext";
 import AdminSubNavbar from "../components/admin/AdminSubNavbar";
 import CurriculumTab from "../components/admin/CurriculumTab";
 import StudentsTab from "../components/admin/StudentsTab";
+import ReferralsTab from "../components/admin/ReferralsTab";
 import CouponsTab from "../components/admin/CouponsTab";
 import OrdersTab from "../components/admin/OrdersTab";
 import SubmissionsTab from "../components/admin/SubmissionsTab";
 import DeleteCourseModal from "../components/admin/DeleteCourseModal";
 
 export default function AdminStudioPage() {
+  const { user, isAdmin, isTeacher } = useAuth();
   const [activeTab, setActiveTab] = useState("curriculum");
   const [courses, setCourses] = useState([]);
+  const [teachers, setTeachers] = useState([]);
   const [selectedCourseId, setSelectedCourseId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState("");
@@ -18,6 +22,7 @@ export default function AdminStudioPage() {
   // Data lintas tab
   const [enrollments, setEnrollments] = useState([]);
   const [studentCourseFilter, setStudentCourseFilter] = useState("all");
+  const [referrals, setReferrals] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [orders, setOrders] = useState([]);
   const [submissions, setSubmissions] = useState([]);
@@ -31,14 +36,27 @@ export default function AdminStudioPage() {
     setTimeout(() => setStatusMsg(""), 3500);
   }, []);
 
+  const fetchTeachers = useCallback(async () => {
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, full_name, username, role")
+      .in("role", ["teacher", "admin"])
+      .order("full_name", { ascending: true });
+
+    if (data) setTeachers(data);
+  }, []);
+
   const fetchCourses = useCallback(async () => {
+    if (!user?.id) return;
     setLoading(true);
-    const { data, error } = await supabase
+
+    let query = supabase
       .from("courses")
       .select(
         `
         id, slug, title, description, level, thumbnail_url, is_published,
-        is_private, invite_code, is_paid, price, discount_price, created_at,
+        is_private, invite_code, is_paid, price, discount_price, teacher_id, created_at,
+        teacher:profiles!courses_teacher_id_fkey ( id, full_name, username ),
         chapters (
           id, title, order_index,
           lessons (
@@ -48,6 +66,13 @@ export default function AdminStudioPage() {
       `
       )
       .order("created_at", { ascending: false });
+
+    // Jika role = teacher (bukan admin), hanya tampilkan kelas yang diampu olehnya
+    if (isTeacher && !isAdmin) {
+      query = query.eq("teacher_id", user.id);
+    }
+
+    const { data, error } = await query;
 
     if (!error) {
       const normalized = (data || []).map((c) => ({
@@ -67,7 +92,7 @@ export default function AdminStudioPage() {
       }
     }
     setLoading(false);
-  }, [selectedCourseId]);
+  }, [user?.id, isAdmin, isTeacher, selectedCourseId]);
 
   const fetchEnrollments = useCallback(async () => {
     const { data, error } = await supabase
@@ -76,24 +101,54 @@ export default function AdminStudioPage() {
         `
         id, user_id, course_id, enrolled_at,
         profiles ( full_name, username ),
-        courses ( id, title, level, is_paid )
+        courses ( id, title, level, is_paid, teacher_id )
       `
       )
       .order("enrolled_at", { ascending: false });
 
-    if (!error && data) setEnrollments(data);
-  }, []);
+    if (!error && data) {
+      setEnrollments(
+        isTeacher && !isAdmin
+          ? data.filter((e) => e.courses?.teacher_id === user?.id)
+          : data
+      );
+    }
+  }, [isAdmin, isTeacher, user?.id]);
+
+  const fetchReferrals = useCallback(async () => {
+    if (!isAdmin) return;
+    const { data, error } = await supabase
+      .from("referral_codes")
+      .select(
+        `
+        *,
+        referral_code_courses (
+          course_id,
+          courses ( id, title )
+        ),
+        referral_redemptions (
+          id, redeemed_at,
+          profiles ( id, full_name, username )
+        )
+      `
+      )
+      .order("created_at", { ascending: false });
+
+    if (!error && data) setReferrals(data);
+  }, [isAdmin]);
 
   const fetchCoupons = useCallback(async () => {
+    if (!isAdmin) return;
     const { data, error } = await supabase
       .from("coupons")
       .select("*, courses ( title )")
       .order("created_at", { ascending: false });
 
     if (!error && data) setCoupons(data);
-  }, []);
+  }, [isAdmin]);
 
   const fetchOrders = useCallback(async () => {
+    if (!isAdmin) return;
     const { data, error } = await supabase
       .from("orders")
       .select(
@@ -106,7 +161,7 @@ export default function AdminStudioPage() {
       .order("created_at", { ascending: false });
 
     if (!error && data) setOrders(data);
-  }, []);
+  }, [isAdmin]);
 
   const fetchSubmissions = useCallback(async () => {
     const { data, error } = await supabase
@@ -115,23 +170,35 @@ export default function AdminStudioPage() {
         `
         id, repo_or_demo_url, notes, status, feedback, submitted_at,
         profiles ( full_name, username ),
-        lessons ( title, chapters ( courses ( title ) ) )
+        lessons ( title, chapters ( courses ( title, teacher_id ) ) )
       `
       )
       .order("submitted_at", { ascending: false });
 
-    if (!error && data) setSubmissions(data);
-  }, []);
+    if (!error && data) {
+      setSubmissions(
+        isTeacher && !isAdmin
+          ? data.filter(
+              (s) => s.lessons?.chapters?.courses?.teacher_id === user?.id
+            )
+          : data
+      );
+    }
+  }, [isAdmin, isTeacher, user?.id]);
 
   useEffect(() => {
+    fetchTeachers();
     fetchCourses();
     fetchEnrollments();
+    fetchReferrals();
     fetchCoupons();
     fetchOrders();
     fetchSubmissions();
   }, [
+    fetchTeachers,
     fetchCourses,
     fetchEnrollments,
+    fetchReferrals,
     fetchCoupons,
     fetchOrders,
     fetchSubmissions,
@@ -159,6 +226,7 @@ export default function AdminStudioPage() {
     await Promise.all([
       fetchCourses(),
       fetchEnrollments(),
+      fetchReferrals(),
       fetchCoupons(),
       fetchOrders(),
       fetchSubmissions(),
@@ -176,9 +244,11 @@ export default function AdminStudioPage() {
       <AdminSubNavbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        isAdmin={isAdmin}
         counts={{
           courses: courses.length,
           enrollments: enrollments.length,
+          referrals: referrals.length,
           coupons: coupons.length,
           orders: orders.length,
           submissions: submissions.length,
@@ -197,6 +267,9 @@ export default function AdminStudioPage() {
         {activeTab === "curriculum" && (
           <CurriculumTab
             courses={courses}
+            teachers={teachers}
+            isAdmin={isAdmin}
+            currentUserId={user?.id}
             selectedCourseId={selectedCourseId}
             setSelectedCourseId={setSelectedCourseId}
             loading={loading}
@@ -222,7 +295,16 @@ export default function AdminStudioPage() {
           />
         )}
 
-        {activeTab === "coupons" && (
+        {activeTab === "referrals" && isAdmin && (
+          <ReferralsTab
+            courses={courses}
+            referrals={referrals}
+            onRefreshReferrals={fetchReferrals}
+            flash={flash}
+          />
+        )}
+
+        {activeTab === "coupons" && isAdmin && (
           <CouponsTab
             courses={courses}
             coupons={coupons}
@@ -231,7 +313,7 @@ export default function AdminStudioPage() {
           />
         )}
 
-        {activeTab === "orders" && (
+        {activeTab === "orders" && isAdmin && (
           <OrdersTab
             orders={orders}
             onOrderUpdated={() =>

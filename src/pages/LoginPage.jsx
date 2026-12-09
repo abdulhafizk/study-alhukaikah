@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation, Navigate } from "react-router-dom";
-import { Lock, Mail, User, ArrowRight, AtSign } from "lucide-react";
+import { Lock, Mail, User, ArrowRight, AtSign, Ticket } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 
@@ -30,6 +30,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState("login");
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -86,7 +87,22 @@ export default function LoginPage() {
           username: cleanUsername,
         });
 
+        // Jika sesi langsung aktif dan peserta mengisi kode referral, otomatis klaim paketnya
         if (res?.session) {
+          if (referralCode.trim()) {
+            const { error: refErr } = await supabase.rpc(
+              "redeem_referral_code",
+              {
+                input_code: referralCode.trim(),
+              }
+            );
+            if (refErr) {
+              alert(
+                "Akun berhasil dibuat, namun kode referral gagal diklaim: " +
+                  refErr.message
+              );
+            }
+          }
           navigate(redirectTo, { replace: true });
         } else {
           setInfoMsg(
@@ -222,6 +238,24 @@ export default function LoginPage() {
                   </p>
                 )}
               </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">
+                  Kode Referral Paket Kelas (Opsional)
+                </label>
+                <div className="relative">
+                  <Ticket className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+                  <input
+                    type="text"
+                    value={referralCode}
+                    onChange={(e) =>
+                      setReferralCode(e.target.value.toUpperCase())
+                    }
+                    placeholder="Contoh: BOOTCAMP-2026"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-3.5 font-mono text-sm uppercase focus:border-amber-600 focus:outline-none"
+                  />
+                </div>
+              </div>
             </>
           )}
 
@@ -292,26 +326,3 @@ export default function LoginPage() {
     </div>
   );
 }
-  // ```[cite: 19]
-
-  // ---
-
-  // ### 2. Pastikan `signUp` di `src/contexts/AuthContext.jsx` Meneruskan `username`
-
-  // Periksa fungsi `signUp` di dalam **`src/contexts/AuthContext.jsx`** dan pastikan parameter `username` ikut dikirim ke `options.data`:
-
-  // ```javascript
-  // const signUp = async ({ email, password, fullName, username }) => {
-  //   const { data, error } = await supabase.auth.signUp({
-  //     email,
-  //     password,
-  //     options: {
-  //       data: {
-  //         full_name: fullName,
-  //         username: username,
-  //       },
-  //     },
-  //   });
-  //   if (error) throw error;
-  //   return data;
-  // };
