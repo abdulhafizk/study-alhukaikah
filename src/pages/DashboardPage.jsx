@@ -235,67 +235,49 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-      {/* BANNER HEADER & RINGKASAN STATISTIK */}
-      <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400">
+{/* BANNER HEADER & RINGKASAN STATISTIK (GAYA EXECUTIVE CARD) */}
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#111216]">
+        {/* Ambient Glow halus di latar belakang */}
+        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
+
+        {/* Baris Atas: Judul Kiri & Tombol Aksi Kanan */}
+        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Dashboard Belajar</span>
-            </p>
-            <h1 className="mt-1.5 text-2xl font-bold sm:text-3xl">
-              Halo, {displayName}
-            </h1>
-            <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
-              Pantau progres modul yang sedang kamu pelajari dan lanjutkan
-              latihanmu.
-            </p>
-
-            {/* TOMBOL PROFIL PUBLIK & EDIT PROFIL */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {profile?.username && (
-                <Link
-                  to={`/users/${profile.username}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-500"
-                >
-                  <UserCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>Profil Publik (@{profile.username})</span>
-                </Link>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setIsEditProfileOpen(true)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-500"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                <span>
-                  {profile?.username ? "Edit Profil" : "Lengkapi Profil Publik"}
-                </span>
-              </button>
+              <span>Dashboard Belajar Peserta</span>
             </div>
 
-            {/* FORM KLAIM KODE REFERRAL PAKET KELAS */}
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Halo, {displayName}
+            </h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+              Pantau progres modul yang sedang kamu pelajari, klaim kode paket
+              kelas khusus, dan lanjutkan latihanmu.
+            </p>
+
+            {/* Form Klaim Kode Referral Ringkas */}
             <form
               onSubmit={handleRedeemReferral}
               className="mt-4 flex max-w-md items-center gap-2"
             >
               <div className="relative flex-1">
-                <Ticket className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-600 dark:text-amber-400" />
+                <Ticket className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-600 dark:text-amber-400" />
                 <input
                   type="text"
                   value={referralInput}
                   onChange={(e) =>
                     setReferralInput(e.target.value.toUpperCase())
                   }
-                  placeholder="Punya Kode Referral? Masukkan kode..."
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3 font-mono text-xs uppercase focus:border-amber-600 focus:outline-none"
+                  placeholder="Masukkan kode referral..."
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3 font-mono text-xs uppercase focus:border-amber-500 focus:outline-none dark:border-white/10 dark:bg-white/[0.03]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={redeeming || !referralInput.trim()}
-                className="shrink-0 cursor-pointer rounded-xl bg-amber-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                className="shrink-0 cursor-pointer rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.28)] transition hover:bg-amber-500 disabled:opacity-40 dark:bg-amber-400 dark:text-stone-950"
               >
                 {redeeming ? "..." : "Klaim Kode"}
               </button>
@@ -305,8 +287,8 @@ export default function DashboardPage() {
               <p
                 className={`mt-2 text-xs font-medium ${
                   referralFeedback.type === "error"
-                    ? "text-red-500"
-                    : "text-emerald-600 dark:text-emerald-400"
+                    ? "text-rose-500"
+                    : "text-emerald-500"
                 }`}
               >
                 {referralFeedback.text}
@@ -314,57 +296,100 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* 4 KARTU METRIK MINI */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-center">
-              <p className="text-xl font-bold">{stats.totalCourses}</p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                Kelas Diikuti
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-center">
-              <p className="text-xl font-bold text-emerald-500">
-                {stats.completedCourses}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                Kelas Tamat
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-center">
-              <p className="text-xl font-bold text-amber-500">
-                {stats.completedLessons}
-                <span className="text-xs font-normal text-[var(--text-secondary)]">
-                  /{stats.totalLessons}
-                </span>
-              </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                Modul Selesai
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-center">
-              <p className="text-xl font-bold">
-                {submissions.filter((s) => s.status === "reviewed").length}
-                <span className="text-xs font-normal text-[var(--text-secondary)]">
-                  /{submissions.length}
-                </span>
-              </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                Tugas Lulus
-              </p>
-            </div>
+          {/* Tombol Aksi Kanan (Sejajar seperti tombol di gambar referensi) */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {profile?.username && (
+              <Link
+                to={`/users/${profile.username}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                <span>Profil Publik (@{profile.username})</span>
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsEditProfileOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-[0_0_24px_rgba(245,158,11,0.35)] transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>
+                {profile?.username ? "Edit Profil" : "Lengkapi Profil"}
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* KARTU LANJUTKAN BELAJAR */}
+        {/* Baris Bawah: 4 Kolom Statistik dengan Pembatas Vertikal (seperti gambar 2) */}
+        <div className="relative mt-7 grid grid-cols-2 gap-y-5 border-t border-[var(--border-hairline)] pt-6 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border-hairline)] dark:border-white/10 dark:sm:divide-white/10">
+          <div className="pr-4">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Kelas Diikuti</span>
+              <BookOpen className="h-4 w-4 text-[var(--text-secondary)]" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight">
+              {stats.totalCourses}
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+              Program aktif terdaftar
+            </p>
+          </div>
+
+          <div className="pl-4 sm:px-5">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Kelas Tamat</span>
+              <Award className="h-4 w-4 text-emerald-500" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">
+              {stats.completedCourses}
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+              Selesai 100% kurikulum
+            </p>
+          </div>
+
+          <div className="pr-4 sm:px-5">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Modul Selesai</span>
+              <CheckCircle2 className="h-4 w-4 text-amber-500" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">
+              {stats.completedLessons}
+              <span className="text-sm font-semibold text-[var(--text-secondary)]">
+                /{stats.totalLessons}
+              </span>
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+              Total materi dipelajari
+            </p>
+          </div>
+
+          <div className="pl-4 sm:pl-5">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Tugas Proyek</span>
+              <FileCode2 className="h-4 w-4 text-sky-500" />
+            </div>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight text-sky-600 dark:text-sky-400">
+              {submissions.filter((s) => s.status === "reviewed").length}
+              <span className="text-sm font-semibold text-[var(--text-secondary)]">
+                /{submissions.length}
+              </span>
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+              Proyek lulus review
+            </p>
+          </div>
+        </div>
+
+        {/* Kartu Lanjutkan Belajar */}
         {continueCourse && (
-          <div className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 sm:flex-row sm:items-center">
-            <div className="space-y-1">
+          <div className="relative mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:px-5">
+            <div className="space-y-0.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                 Lanjutkan Belajar · {continueCourse.percentage}% Selesai
               </span>
-              <h2 className="text-sm font-bold sm:text-base">
-                {continueCourse.title}
-              </h2>
+              <h2 className="text-sm font-bold">{continueCourse.title}</h2>
               <p className="text-xs text-[var(--text-secondary)]">
                 Berikutnya:{" "}
                 <strong className="text-[var(--text-primary)]">
@@ -376,7 +401,7 @@ export default function DashboardPage() {
 
             <Link
               to={`/belajar/${continueCourse.slug}/${continueCourse.nextLesson.slug}`}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.3)] transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
             >
               <PlayCircle className="h-4 w-4" />
               <span>Lanjutkan Modul</span>

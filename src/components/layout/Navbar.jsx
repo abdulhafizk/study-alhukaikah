@@ -6,11 +6,19 @@ import {
   LayoutDashboard,
   ShieldCheck,
   User,
+  Ticket,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 export default function Navbar({ isDark, onToggleTheme }) {
-  const { isAuthenticated, isAdmin, profile, signOut } = useAuth();
+  const {
+    isAuthenticated,
+    isAdmin,
+    isStaff,
+    hasReferral,
+    profile,
+    signOut,
+  } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -37,6 +45,7 @@ export default function Navbar({ isDark, onToggleTheme }) {
             <Link to="/" className="transition hover:text-[var(--text-primary)]">
               Katalog Kelas
             </Link>
+
             {isAuthenticated && (
               <Link
                 to="/dashboard"
@@ -46,13 +55,24 @@ export default function Navbar({ isDark, onToggleTheme }) {
                 <span>Dashboard</span>
               </Link>
             )}
-            {isAdmin && (
+
+            {isAuthenticated && hasReferral && (
+              <Link
+                to="/program-referral"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-300"
+              >
+                <Ticket className="h-3.5 w-3.5" />
+                <span>Program Referral</span>
+              </Link>
+            )}
+
+            {isStaff && (
               <Link
                 to="/admin"
                 className="inline-flex items-center gap-1.5 text-amber-700 transition hover:opacity-80 dark:text-amber-400"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Studio Admin</span>
+                <span>{isAdmin ? "Studio Admin" : "Studio Pengajar"}</span>
               </Link>
             )}
           </nav>

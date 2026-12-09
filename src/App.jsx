@@ -10,6 +10,7 @@ import ClassroomPage from "./pages/ClassroomPage";
 import AdminStudioPage from "./pages/AdminStudioPage";
 import DashboardPage from "./pages/DashboardPage";
 import PublicProfilePage from "./pages/PublicProfilePage";
+import ReferralProgramPage from "./pages/ReferralProgramPage";
 
 export default function App() {
   const [isDark, setIsDark] = useState(() => {
@@ -33,6 +34,14 @@ export default function App() {
               <Route path="/kelas/:slug" element={<CourseDetailPage />} />
               <Route path="/belajar/:slug/:modul" element={<ClassroomPage />} />
               <Route path="/users/:username" element={<PublicProfilePage />} />
+              <Route
+                  path="/program-referral"
+                  element={
+                    <ProtectedRoute>
+                      <ReferralProgramPage />
+                    </ProtectedRoute>
+                  }
+                />
               <Route
                 path="/users/:username/academies"
                 element={<PublicProfilePage />}

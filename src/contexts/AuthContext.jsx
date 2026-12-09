@@ -6,11 +6,13 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [myReferrals, setMyReferrals] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const fetchProfile = useCallback(async (userId) => {
     if (!userId) {
       setProfile(null);
+      setMyReferrals([]);
       return null;
     }
 
@@ -23,10 +25,42 @@ export function AuthProvider({ children }) {
     if (error) {
       console.error("Gagal memuat profil:", error.message);
       setProfile(null);
+      setMyReferrals([]);
       return null;
     }
 
     setProfile(data);
+
+    // Ambil paket kode referral yang sudah diklaim oleh peserta ini
+    const { data: refData, error: refError } = await supabase
+      .from("referral_redemptions")
+      .select(
+        `
+        id,
+        redeemed_at,
+        referral_codes (
+          id,
+          code,
+          title,
+          description,
+          referral_code_courses (
+            course_id,
+            courses (
+              id, slug, title, description, level, thumbnail_url,
+              teacher:profiles!courses_teacher_id_fkey ( full_name, username ),
+              chapters ( id, lessons ( id, slug, order_index ) )
+            )
+          )
+        )
+      `
+      )
+      .eq("user_id", userId)
+      .order("redeemed_at", { ascending: false });
+
+    if (!refError) {
+      setMyReferrals(refData || []);
+    }
+
     return data;
   }, []);
 
@@ -60,6 +94,7 @@ export function AuthProvider({ children }) {
         await fetchProfile(currentUser.id);
       } else {
         setProfile(null);
+        setMyReferrals([]);
       }
       setLoading(false);
     });
@@ -110,6 +145,7 @@ export function AuthProvider({ children }) {
     if (error) throw error;
     setUser(null);
     setProfile(null);
+    setMyReferrals([]);
   };
 
   const role = profile?.role || "student";
@@ -123,6 +159,8 @@ export function AuthProvider({ children }) {
     isAdmin: role === "admin",
     isTeacher: role === "teacher",
     isStaff: role === "admin" || role === "teacher",
+    myReferrals,
+    hasReferral: myReferrals.length > 0,
     signUp,
     signIn,
     signInWithGithub,
