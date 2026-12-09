@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
+import { downloadCourseCertificate } from "../utils/certificateGenerator";
 
 export default function DashboardPage() {
   const { user, profile } = useAuth();
@@ -197,11 +198,22 @@ export default function DashboardPage() {
                       </span>
 
                       {isFinished && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          <Award className="h-3.5 w-3.5" />
-                          <span>Selesai 100%</span>
-                        </span>
-                      )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadCourseCertificate({
+                                studentName: profile?.full_name || user?.email,
+                                courseTitle: course.title,
+                                courseLevel: course.level,
+                                certificateId: `ALH-${course.id.slice(0, 6).toUpperCase()}-${user.id.slice(0, 4).toUpperCase()}`,
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                          >
+                            <Award className="h-3.5 w-3.5" />
+                            <span>Unduh Sertifikat PDF</span>
+                          </button>
+                        )}
                     </div>
 
                     <h3 className="mt-3 text-lg font-bold tracking-tight">

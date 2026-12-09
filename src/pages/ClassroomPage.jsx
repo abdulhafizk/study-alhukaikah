@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Circle,
   FileCode2,
+  Lock,
   Send,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
@@ -24,9 +25,10 @@ function getYoutubeEmbedUrl(url) {
 export default function ClassroomPage() {
   const { slug, modul } = useParams();
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin } = useAuth();
 
   const [course, setCourse] = useState(null);
+  const [isEnrolled, setIsEnrolled] = useState(false);
   const [completedIds, setCompletedIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
@@ -46,7 +48,7 @@ export default function ClassroomPage() {
         .from("courses")
         .select(
           `
-          id, slug, title,
+          id, slug, title, is_paid, is_private,
           chapters (
             id, title, order_index,
             lessons (
@@ -79,15 +81,27 @@ export default function ClassroomPage() {
       setCourse(normalized);
 
       if (user?.id) {
-        const { data: prog } = await supabase
-          .from("lesson_progress")
-          .select("lesson_id")
-          .eq("user_id", user.id)
-          .eq("is_completed", true);
+        const [{ data: prog }, { data: enroll }] = await Promise.all([
+          supabase
+            .from("lesson_progress")
+            .select("lesson_id")
+            .eq("user_id", user.id)
+            .eq("is_completed", true),
+          supabase
+            .from("enrollments")
+            .select("id")
+            .eq("user_id", user.id)
+            .eq("course_id", data.id)
+            .maybeSingle(),
+        ]);
 
-        if (isMounted && prog) {
-          setCompletedIds(new Set(prog.map((p) => p.lesson_id)));
+        if (isMounted) {
+          setCompletedIds(new Set((prog || []).map((p) => p.lesson_id)));
+          setIsEnrolled(Boolean(enroll));
         }
+      } else {
+        setCompletedIds(new Set());
+        setIsEnrolled(false);
       }
 
       if (isMounted) setLoading(false);
@@ -158,19 +172,34 @@ export default function ClassroomPage() {
     );
   }
 
-  if (!isAuthenticated && !currentLesson.is_free_preview) {
+  // Proteksi: harus terdaftar (atau admin) kecuali modul bertanda Pratinjau Gratis
+  const canAccessCurrentLesson =
+    currentLesson.is_free_preview || (isAuthenticated && (isEnrolled || isAdmin));
+
+  if (!canAccessCurrentLesson) {
     return (
       <div className="mx-auto max-w-md px-5 py-16 text-center">
-        <p className="text-sm font-bold">Modul ini khusus peserta terdaftar</p>
-        <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Silakan masuk ke akunmu untuk membuka seluruh materi kelas.
+        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-amber-700 dark:text-amber-400">
+          <Lock className="h-5 w-5" />
+        </div>
+        <p className="text-sm font-bold">
+          {!isAuthenticated
+            ? "Masuk untuk membuka materi kelas"
+            : course.is_paid
+              ? "Modul ini khusus peserta kelas berbayar"
+              : "Kamu belum terdaftar di kelas ini"}
+        </p>
+        <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+          {!isAuthenticated
+            ? "Silakan masuk ke akunmu terlebih dahulu untuk melanjutkan belajar."
+            : "Selesaikan pendaftaran atau pembayaran kelas melalui halaman silabus untuk membuka seluruh bab & modul."}
         </p>
         <Link
-          to="/login"
+          to={!isAuthenticated ? "/login" : `/kelas/${course.slug}`}
           state={{ from: `/belajar/${course.slug}/${currentLesson.slug}` }}
           className="mt-5 inline-block rounded-full bg-amber-700 px-5 py-2.5 text-xs font-semibold text-white dark:bg-amber-400 dark:text-stone-950"
         >
-          Masuk Sekarang
+          {!isAuthenticated ? "Masuk Sekarang" : "Ke Halaman Pendaftaran Kelas"}
         </Link>
       </div>
     );
@@ -261,23 +290,34 @@ export default function ClassroomPage() {
                   {ch.lessons.map((les) => {
                     const active = les.id === currentLesson.id;
                     const done = completedIds.has(les.id);
+                    const unlocked =
+                      les.is_free_preview ||
+                      (isAuthenticated && (isEnrolled || isAdmin));
+
                     return (
                       <li key={les.id}>
-                        <Link
-                          to={`/belajar/${course.slug}/${les.slug}`}
-                          className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs transition ${
-                            active
-                              ? "bg-amber-500/15 font-semibold text-amber-800 dark:text-amber-300"
-                              : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                          }`}
-                        >
-                          {done ? (
-                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                          ) : (
-                            <Circle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          )}
-                          <span>{les.title}</span>
-                        </Link>
+                        {unlocked ? (
+                          <Link
+                            to={`/belajar/${course.slug}/${les.slug}`}
+                            className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs transition ${
+                              active
+                                ? "bg-amber-500/15 font-semibold text-amber-800 dark:text-amber-300"
+                                : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            {done ? (
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                              <Circle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            )}
+                            <span>{les.title}</span>
+                          </Link>
+                        ) : (
+                          <div className="flex items-start gap-2 rounded-xl px-3 py-2 text-xs text-[var(--text-secondary)] opacity-60">
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>{les.title}</span>
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -311,7 +351,6 @@ export default function ClassroomPage() {
             </div>
           )}
 
-          {/* Konten Markdown */}
           <div className="prose prose-sm sm:prose-base dark:prose-invert mt-6 max-w-none leading-relaxed">
             <ReactMarkdown rehypePlugins={[rehypeHighlight]}>
               {currentLesson.content_md || "*Materi sedang disusun.*"}

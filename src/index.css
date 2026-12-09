@@ -33,3 +33,15 @@
 .font-editorial {
   font-family: "Instrument Serif", Georgia, serif;
 }
+
+/* Sembunyikan scrollbar di seluruh halaman namun tetap bisa di-scroll */
+html,
+body {
+  -ms-overflow-style: none; /* IE & Edge lama */
+  scrollbar-width: none; /* Firefox */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge, Opera */
+}

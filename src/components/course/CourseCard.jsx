@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { BookOpen, Layers, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { formatRupiah, getEffectiveCoursePrice } from "../../utils/billing";
 
 const LEVEL_STYLES = {
   Beginner: "border-sky-500/25 bg-sky-500/10 text-sky-800 dark:text-sky-300",
@@ -15,6 +16,7 @@ export default function CourseCard({ course, isEnrolled = false }) {
     (sum, ch) => sum + (ch.lessons?.length || 0),
     0
   );
+  const effectivePrice = getEffectiveCoursePrice(course);
 
   return (
     <article className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-all duration-200 hover:-translate-y-1 hover:border-amber-600/45">
@@ -69,6 +71,20 @@ export default function CourseCard({ course, isEnrolled = false }) {
       </div>
 
       <div className="px-6 pb-6">
+        <div className="mb-3 flex items-baseline gap-2">
+          <span className="text-sm font-extrabold text-[var(--text-primary)]">
+            {isEnrolled ? "Akses Aktif" : formatRupiah(effectivePrice)}
+          </span>
+          {!isEnrolled &&
+            course.is_paid &&
+            course.discount_price > 0 &&
+            course.discount_price < course.price && (
+              <span className="text-xs text-[var(--text-secondary)] line-through">
+                {formatRupiah(course.price)}
+              </span>
+            )}
+        </div>
+
         <div className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">

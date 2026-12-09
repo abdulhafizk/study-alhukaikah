@@ -5,13 +5,21 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Clock,
   FileCode2,
   Layers,
   Lock,
   PlayCircle,
+  Send,
+  Tag,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
+import {
+  calculateCouponDiscount,
+  formatRupiah,
+  getEffectiveCoursePrice,
+} from "../utils/billing";
 
 export default function CourseDetailPage() {
   const { slug } = useParams();
@@ -24,6 +32,19 @@ export default function CourseDetailPage() {
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
 
+  // Kode undangan (kelas privat)
+  const [inviteInput, setInviteInput] = useState("");
+
+  // State Kupon & Pembayaran Kelas Berbayar
+  const [couponCodeInput, setCouponCodeInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponFeedback, setCouponFeedback] = useState("");
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
+
+  const [pendingOrder, setPendingOrder] = useState(null);
+  const [proofUrl, setProofUrl] = useState("");
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -34,6 +55,7 @@ export default function CourseDetailPage() {
         .select(
           `
           id, slug, title, description, level, thumbnail_url, is_published,
+          is_private, invite_code, is_paid, price, discount_price,
           chapters (
             id, title, order_index,
             lessons (
@@ -67,29 +89,42 @@ export default function CourseDetailPage() {
       setCourse(normalized);
 
       if (user?.id) {
-        const [{ data: enroll }, { data: progress }] = await Promise.all([
-          supabase
-            .from("enrollments")
-            .select("id")
-            .eq("user_id", user.id)
-            .eq("course_id", data.id)
-            .maybeSingle(),
-          supabase
-            .from("lesson_progress")
-            .select("lesson_id")
-            .eq("user_id", user.id)
-            .eq("is_completed", true),
-        ]);
+        const [{ data: enroll }, { data: progress }, { data: existingOrder }] =
+          await Promise.all([
+            supabase
+              .from("enrollments")
+              .select("id")
+              .eq("user_id", user.id)
+              .eq("course_id", data.id)
+              .maybeSingle(),
+            supabase
+              .from("lesson_progress")
+              .select("lesson_id")
+              .eq("user_id", user.id)
+              .eq("is_completed", true),
+            supabase
+              .from("orders")
+              .select("*")
+              .eq("user_id", user.id)
+              .eq("course_id", data.id)
+              .eq("status", "pending")
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+          ]);
 
         if (isMounted) {
           setIsEnrolled(Boolean(enroll));
           setCompletedIds(
             new Set((progress || []).map((item) => item.lesson_id))
           );
+          setPendingOrder(existingOrder || null);
+          setProofUrl(existingOrder?.payment_proof_url || "");
         }
       } else {
         setIsEnrolled(false);
         setCompletedIds(new Set());
+        setPendingOrder(null);
       }
 
       if (isMounted) setLoading(false);
@@ -129,7 +164,60 @@ export default function CourseDetailPage() {
   const nextUncompletedLesson =
     allLessons.find((les) => !completedIds.has(les.id)) || firstLesson;
 
-  const handleStartCourse = async () => {
+  const basePrice = getEffectiveCoursePrice(course);
+  const couponResult = appliedCoupon
+    ? calculateCouponDiscount(appliedCoupon, basePrice, course.id)
+    : null;
+  const discountAmount = couponResult?.valid ? couponResult.discount : 0;
+  const finalPrice = couponResult?.valid ? couponResult.finalPrice : basePrice;
+
+  const handleApplyCoupon = async () => {
+    const code = couponCodeInput.trim().toUpperCase();
+    if (!code) return;
+
+    setCheckingCoupon(true);
+    setCouponFeedback("");
+
+    const { data, error } = await supabase
+      .from("coupons")
+      .select("*")
+      .ilike("code", code)
+      .maybeSingle();
+
+    setCheckingCoupon(false);
+
+    if (error || !data) {
+      setAppliedCoupon(null);
+      setCouponFeedback("Kode kupon tidak ditemukan.");
+      return;
+    }
+
+    const check = calculateCouponDiscount(data, basePrice, course.id);
+    if (!check.valid) {
+      setAppliedCoupon(null);
+      setCouponFeedback(check.message);
+      return;
+    }
+
+    setAppliedCoupon(data);
+    setCouponFeedback(check.message);
+  };
+
+  const validateInviteCodeIfNeeded = () => {
+    if (!isEnrolled && course.is_private) {
+      const expected = (course.invite_code || "").trim().toUpperCase();
+      const entered = inviteInput.trim().toUpperCase();
+      if (!expected || entered !== expected) {
+        alert(
+          "Kode undangan kelas tidak valid. Hubungi pengajar untuk mendapatkan kode akses."
+        );
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleStartFreeOrZeroOrder = async () => {
     if (!firstLesson) return;
 
     if (!isAuthenticated) {
@@ -137,24 +225,108 @@ export default function CourseDetailPage() {
       return;
     }
 
+    if (!validateInviteCodeIfNeeded()) return;
+
     if (!isEnrolled) {
       setEnrolling(true);
-      const { error } = await supabase.from("enrollments").insert({
-        user_id: user.id,
-        course_id: course.id,
-      });
-      setEnrolling(false);
 
-      if (error && error.code !== "23505") {
-        alert("Gagal mendaftar kelas: " + error.message);
-        return;
+      // Jika kelas berbayar namun setelah kupon diskon 100% menjadi Rp 0
+      if (course.is_paid && finalPrice === 0 && appliedCoupon) {
+        const invoiceCode = `INV-${Date.now().toString().slice(-6)}`;
+        const { error: orderErr } = await supabase.from("orders").insert({
+          invoice_code: invoiceCode,
+          user_id: user.id,
+          course_id: course.id,
+          coupon_code: appliedCoupon.code,
+          original_amount: basePrice,
+          discount_amount: discountAmount,
+          final_amount: 0,
+          payment_method: "Kupon 100%",
+          status: "paid",
+          paid_at: new Date().toISOString(),
+        });
+
+        setEnrolling(false);
+        if (orderErr) {
+          alert("Gagal memproses kupon gratis: " + orderErr.message);
+          return;
+        }
+        setIsEnrolled(true);
+      } else {
+        const { error } = await supabase.from("enrollments").insert({
+          user_id: user.id,
+          course_id: course.id,
+        });
+        setEnrolling(false);
+
+        if (error && error.code !== "23505") {
+          alert("Gagal mendaftar kelas: " + error.message);
+          return;
+        }
+        setIsEnrolled(true);
       }
-      setIsEnrolled(true);
     }
 
     const targetLesson = nextUncompletedLesson || firstLesson;
     navigate(`/belajar/${course.slug}/${targetLesson.slug}`);
   };
+
+  const handleCreatePaidOrder = async (e) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      navigate("/login", { state: { from: `/kelas/${course.slug}` } });
+      return;
+    }
+    if (!validateInviteCodeIfNeeded()) return;
+
+    setSubmittingOrder(true);
+    const invoiceCode = `INV-${Date.now().toString().slice(-6)}`;
+
+    const { data, error } = await supabase
+      .from("orders")
+      .insert({
+        invoice_code: invoiceCode,
+        user_id: user.id,
+        course_id: course.id,
+        coupon_code: appliedCoupon ? appliedCoupon.code : null,
+        original_amount: basePrice,
+        discount_amount: discountAmount,
+        final_amount: finalPrice,
+        payment_proof_url: proofUrl.trim() || null,
+        status: "pending",
+      })
+      .select()
+      .single();
+
+    setSubmittingOrder(false);
+    if (error) {
+      alert("Gagal membuat pesanan kelas: " + error.message);
+      return;
+    }
+    setPendingOrder(data);
+  };
+
+  const handleUpdateOrderProof = async (e) => {
+    e.preventDefault();
+    if (!pendingOrder || !proofUrl.trim()) return;
+
+    setSubmittingOrder(true);
+    const { data, error } = await supabase
+      .from("orders")
+      .update({ payment_proof_url: proofUrl.trim() })
+      .eq("id", pendingOrder.id)
+      .select()
+      .single();
+
+    setSubmittingOrder(false);
+    if (!error && data) {
+      setPendingOrder(data);
+      alert("Bukti pembayaran diperbarui. Menunggu verifikasi admin.");
+    }
+  };
+
+  const showPaidCheckoutBox =
+    course.is_paid && !isEnrolled && finalPrice > 0;
 
   return (
     <article className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
@@ -169,13 +341,14 @@ export default function CourseDetailPage() {
 
         <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400">
           Silabus · {course.level}
+          {course.is_private ? " · Privat" : ""}
         </span>
       </div>
 
-      {/* Header Silabus */}
+      {/* Header Silabus & Panel Akses / Pembayaran */}
       <header className="mt-8 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 sm:p-10">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-3">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="space-y-3 lg:col-span-7">
             <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
               {course.title}
             </h1>
@@ -196,26 +369,179 @@ export default function CourseDetailPage() {
             </div>
           </div>
 
-          <div className="shrink-0">
-            <button
-              type="button"
-              disabled={!firstLesson || enrolling}
-              onClick={handleStartCourse}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-amber-700 px-6 py-3 text-xs font-bold text-white transition hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300"
-            >
-              <span>
-                {!firstLesson
-                  ? "Materi Belum Tersedia"
-                  : enrolling
-                    ? "Mendaftarkan..."
-                    : isEnrolled
-                      ? "Lanjutkan Belajar"
-                      : isAuthenticated
-                        ? "Daftar & Mulai Belajar"
-                        : "Masuk untuk Mulai Belajar"}
-              </span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+          {/* Box Akses / Checkout & Kupon */}
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 lg:col-span-5">
+            {isEnrolled ? (
+              <div className="space-y-3">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Kamu Sudah Terdaftar</span>
+                </span>
+                <button
+                  type="button"
+                  disabled={!firstLesson}
+                  onClick={handleStartFreeOrZeroOrder}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-amber-700 px-6 py-3 text-xs font-bold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
+                >
+                  <span>Lanjutkan Belajar</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Harga */}
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Biaya Akses Kelas
+                  </p>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <span className="text-2xl font-extrabold">
+                      {formatRupiah(finalPrice)}
+                    </span>
+                    {course.is_paid && finalPrice < Number(course.price) && (
+                      <span className="text-xs text-[var(--text-secondary)] line-through">
+                        {formatRupiah(course.price)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Input Kode Undangan jika Privat */}
+                {course.is_private && isAuthenticated && (
+                  <input
+                    type="text"
+                    value={inviteInput}
+                    onChange={(e) => setInviteInput(e.target.value)}
+                    placeholder="Kode Undangan Kelas Privat"
+                    className="w-full rounded-xl border border-amber-500/40 bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold uppercase tracking-widest focus:border-amber-600 focus:outline-none"
+                  />
+                )}
+
+                {/* Input Kupon Diskon jika Kelas Berbayar */}
+                {course.is_paid && isAuthenticated && !pendingOrder && (
+                  <div>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Tag className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-secondary)]" />
+                        <input
+                          type="text"
+                          value={couponCodeInput}
+                          onChange={(e) => setCouponCodeInput(e.target.value)}
+                          placeholder="Kode kupon diskon..."
+                          className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 pl-9 pr-3 text-xs uppercase focus:border-amber-600 focus:outline-none"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={checkingCoupon || !couponCodeInput.trim()}
+                        onClick={handleApplyCoupon}
+                        className="cursor-pointer rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold hover:border-amber-600 disabled:opacity-50"
+                      >
+                        {checkingCoupon ? "..." : "Pakai"}
+                      </button>
+                    </div>
+                    {couponFeedback && (
+                      <p
+                        className={`mt-1.5 text-[11px] font-medium ${
+                          couponResult?.valid
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-red-600 dark:text-red-400"
+                        }`}
+                      >
+                        {couponFeedback}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Tombol / Form Pembayaran */}
+                {!isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={handleStartFreeOrZeroOrder}
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-amber-700 px-6 py-3 text-xs font-bold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
+                  >
+                    <span>Masuk untuk Daftar Kelas</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : !showPaidCheckoutBox ? (
+                  <button
+                    type="button"
+                    disabled={!firstLesson || enrolling}
+                    onClick={handleStartFreeOrZeroOrder}
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-amber-700 px-6 py-3 text-xs font-bold text-white transition hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                  >
+                    <span>
+                      {!firstLesson
+                        ? "Materi Belum Tersedia"
+                        : enrolling
+                          ? "Memproses..."
+                          : "Daftar & Mulai Belajar Gratis"}
+                    </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : pendingOrder ? (
+                  <form
+                    onSubmit={handleUpdateOrderProof}
+                    className="space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs"
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                      <Clock className="h-4 w-4" />
+                      <span>Menunggu Verifikasi ({pendingOrder.invoice_code})</span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      Total tagihan:{" "}
+                      <strong>{formatRupiah(pendingOrder.final_amount)}</strong>.
+                      Silakan transfer ke rekening/QRIS pengajar lalu tempel
+                      link bukti transfer di bawah ini:
+                    </p>
+                    <input
+                      type="url"
+                      required
+                      value={proofUrl}
+                      onChange={(e) => setProofUrl(e.target.value)}
+                      placeholder="Link gambar bukti transfer (Google Drive / Imgur)"
+                      className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingOrder}
+                      className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white dark:bg-amber-400 dark:text-stone-950"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>Kirim / Perbarui Bukti Bayar</span>
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleCreatePaidOrder} className="space-y-2.5">
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-[11px] text-[var(--text-secondary)]">
+                      Transfer ke <strong>BSI / BCA / QRIS Al-Hukaikah</strong>{" "}
+                      sebesar <strong>{formatRupiah(finalPrice)}</strong>, lalu
+                      lampirkan link bukti bayar (bisa menyusul).
+                    </div>
+                    <input
+                      type="url"
+                      value={proofUrl}
+                      onChange={(e) => setProofUrl(e.target.value)}
+                      placeholder="Link Bukti Transfer (opsional saat buat invoice)"
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs focus:border-amber-600 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!firstLesson || submittingOrder}
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-amber-700 px-6 py-3 text-xs font-bold text-white transition hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                    >
+                      <span>
+                        {submittingOrder
+                          ? "Membuat Invoice..."
+                          : `Beli Kelas (${formatRupiah(finalPrice)})`}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </header>
