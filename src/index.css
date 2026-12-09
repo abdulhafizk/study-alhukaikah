@@ -45,3 +45,76 @@ html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none; /* Chrome, Safari, Edge, Opera */
 }
+
+/* Cegah teks atau blok kode di dalam materi Markdown meluber keluar kartu */
+.prose {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.prose pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.prose pre code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+
+/* Scrollbar tipis & menyatu dengan tema gelap/terang */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 158, 11, 0.35) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 162, 158, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.65);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Styling elemen tambahan di dalam materi (.prose) */
+.prose mark {
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  font-weight: 500;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.85rem;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--border-hairline);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+}
+
+.prose th {
+  background: rgba(245, 158, 11, 0.12);
+  font-weight: 700;
+}
