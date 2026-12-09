@@ -1,5 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Moon, Sun, LogOut, LayoutDashboard, ShieldCheck } from "lucide-react";
+import {
+  Moon,
+  Sun,
+  LogOut,
+  LayoutDashboard,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 export default function Navbar({ isDark, onToggleTheme }) {
@@ -11,12 +18,19 @@ export default function Navbar({ isDark, onToggleTheme }) {
     navigate("/login");
   };
 
+  const profilePath = profile?.username
+    ? `/users/${profile.username}`
+    : "/dashboard?editProfile=1";
+
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
         <div className="flex items-center gap-6">
           <Link to="/" className="text-sm font-bold tracking-tight">
-            study<span className="text-amber-700 dark:text-amber-400">.alhukaikah</span>
+            study
+            <span className="text-amber-700 dark:text-amber-400">
+              .alhukaikah
+            </span>
           </Link>
 
           <nav className="hidden items-center gap-5 text-xs font-semibold text-[var(--text-secondary)] sm:flex">
@@ -51,14 +65,26 @@ export default function Navbar({ isDark, onToggleTheme }) {
             aria-label="Ubah tema"
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
           >
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isDark ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
           </button>
 
           {isAuthenticated ? (
             <div className="flex items-center gap-2">
-              <span className="hidden text-xs font-medium text-[var(--text-secondary)] md:inline">
-                {profile?.full_name || "Peserta"}
-              </span>
+              <Link
+                to={profilePath}
+                title="Lihat Profil Publik"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-amber-500/50 hover:text-[var(--text-primary)]"
+              >
+                <User className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                <span className="hidden max-w-[140px] truncate md:inline">
+                  {profile?.full_name || "Profil Saya"}
+                </span>
+              </Link>
+
               <button
                 type="button"
                 onClick={handleLogout}

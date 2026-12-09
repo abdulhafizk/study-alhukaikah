@@ -3,13 +3,86 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeHighlight from "rehype-highlight";
-import { Rss, ExternalLink } from "lucide-react";
+import "highlight.js/styles/github-dark.css";
+import { Rss, ExternalLink, Code2, Copy, Check } from "lucide-react";
 
 function getYoutubeEmbedUrl(url) {
   const match = url.match(
     /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/
   );
   return match ? `https://www.youtube.com/embed/${match[1]}` : null;
+}
+
+// Kartu Blok Kode Modern (</> Bahasa + Tombol Salin)
+function CodeBlockCard({ className, children, ...props }) {
+  const [copied, setCopied] = useState(false);
+  const match = /language-([\w-]+)/.exec(className || "");
+  const isInline = !match && !String(children).includes("\n");
+
+  if (isInline) {
+    return (
+      <code
+        className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[0.85em] text-amber-600 dark:text-amber-400"
+        {...props}
+      >
+        {children}
+      </code>
+    );
+  }
+
+  const language = match ? match[1].toUpperCase() : "CODE";
+
+  const extractText = (node) => {
+    if (typeof node === "string") return node;
+    if (Array.isArray(node)) return node.map(extractText).join("");
+    if (node?.props?.children) return extractText(node.props.children);
+    return "";
+  };
+
+  const handleCopy = () => {
+    const rawCode = extractText(children).replace(/\n$/, "");
+    navigator.clipboard.writeText(rawCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="my-5 overflow-hidden rounded-2xl border border-stone-800 bg-[#16181d] shadow-sm">
+      {/* Header Kartu Kode */}
+      <div className="flex items-center justify-between border-b border-stone-800/90 bg-[#1e2028] px-4 py-2.5 text-xs text-stone-300">
+        <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-stone-300">
+          <Code2 className="h-3.5 w-3.5 text-amber-400" />
+          <span>{language}</span>
+        </span>
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          title="Salin kode"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-stone-300 transition hover:bg-white/10 hover:text-white"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="text-emerald-400">Tersalin</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              <span>Salin</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Isi Kode */}
+      <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-stone-100">
+        <code className={className} {...props}>
+          {children}
+        </code>
+      </pre>
+    </div>
+  );
 }
 
 // Komponen khusus untuk merender [rss:https://contoh.com/feed.xml]
@@ -79,7 +152,6 @@ function RssFeedBlock({ feedUrl }) {
 }
 
 export default function MarkdownRenderer({ content }) {
-  // Ubah tag khusus [youtube:URL], [pdf:URL], [video:URL] menjadi elemen HTML sebelum dirender
   const processedContent = (content || "")
     .replace(/\[youtube:(https?:\/\/[^\]]+)\]/g, (_, url) => {
       const embed = getYoutubeEmbedUrl(url.trim());
@@ -93,7 +165,6 @@ export default function MarkdownRenderer({ content }) {
       return `<video controls class="my-4 w-full rounded-2xl border border-stone-800"><source src="${url.trim()}" /></video>`;
     });
 
-  // Pisahkan bagian jika ada tag [rss:URL]
   const parts = processedContent.split(/(\[rss:https?:\/\/[^\]]+\])/g);
 
   return (
@@ -108,6 +179,10 @@ export default function MarkdownRenderer({ content }) {
             key={index}
             remarkPlugins={[remarkGfm]}
             rehypePlugins={[rehypeRaw, rehypeHighlight]}
+            components={{
+              pre: ({ children }) => <>{children}</>,
+              code: CodeBlockCard,
+            }}
           >
             {part}
           </ReactMarkdown>

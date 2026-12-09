@@ -9,6 +9,7 @@ import CourseDetailPage from "./pages/CourseDetailPage";
 import ClassroomPage from "./pages/ClassroomPage";
 import AdminStudioPage from "./pages/AdminStudioPage";
 import DashboardPage from "./pages/DashboardPage";
+import PublicProfilePage from "./pages/PublicProfilePage";
 
 export default function App() {
   const [isDark, setIsDark] = useState(() => {
@@ -31,6 +32,11 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/kelas/:slug" element={<CourseDetailPage />} />
               <Route path="/belajar/:slug/:modul" element={<ClassroomPage />} />
+              <Route path="/users/:username" element={<PublicProfilePage />} />
+              <Route
+                path="/users/:username/academies"
+                element={<PublicProfilePage />}
+              />
               <Route
                 path="/dashboard"
                 element={
@@ -38,23 +44,11 @@ export default function App() {
                     <DashboardPage />
                   </ProtectedRoute>
                 }
-              />  
-
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-                      Dashboard Peserta
-                    </div>
-                  </ProtectedRoute>
-                }
               />
-
               <Route
                 path="/admin"
                 element={
-                  <ProtectedRoute requireAdmin>
+                  <ProtectedRoute requireStaff>
                     <AdminStudioPage />
                   </ProtectedRoute>
                 }

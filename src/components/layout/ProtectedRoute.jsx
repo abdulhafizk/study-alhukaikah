@@ -1,14 +1,18 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 
-export default function ProtectedRoute({ children, requireAdmin = false }) {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+export default function ProtectedRoute({
+  children,
+  requireAdmin = false,
+  requireStaff = false,
+}) {
+  const { isAuthenticated, isAdmin, isStaff, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-sm text-[var(--text-secondary)]">
-        Memuat sesi akun...
+      <div className="p-12 text-center text-xs text-[var(--text-secondary)]">
+        Memeriksa sesi akun...
       </div>
     );
   }
@@ -18,6 +22,10 @@ export default function ProtectedRoute({ children, requireAdmin = false }) {
   }
 
   if (requireAdmin && !isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (requireStaff && !isStaff) {
     return <Navigate to="/dashboard" replace />;
   }
 

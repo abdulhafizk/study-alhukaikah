@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useLocation, Navigate } from "react-router-dom";
-import { Lock, Mail, User, ArrowRight } from "lucide-react";
+import { Lock, Mail, User, ArrowRight, AtSign } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { supabase } from "../lib/supabase";
 
 function GithubIcon({ className = "h-4 w-4" }) {
   return (
@@ -28,6 +29,7 @@ export default function LoginPage() {
 
   const [mode, setMode] = useState("login");
   const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -52,11 +54,38 @@ export default function LoginPage() {
         if (!fullName.trim()) {
           throw new Error("Nama lengkap wajib diisi.");
         }
+
+        const cleanUsername = username
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "");
+
+        if (cleanUsername.length < 3) {
+          throw new Error(
+            "Username minimal 3 karakter (hanya huruf kecil, angka, - atau _)."
+          );
+        }
+
+        // Cek ketersediaan username di tabel profiles
+        const { data: existingUser } = await supabase
+          .from("profiles")
+          .select("id")
+          .ilike("username", cleanUsername)
+          .maybeSingle();
+
+        if (existingUser) {
+          throw new Error(
+            `Username "@${cleanUsername}" sudah dipakai. Silakan pilih username lain.`
+          );
+        }
+
         const res = await signUp({
           email,
           password,
           fullName: fullName.trim(),
+          username: cleanUsername,
         });
+
         if (res?.session) {
           navigate(redirectTo, { replace: true });
         } else {
@@ -146,22 +175,54 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold">
-                Nama Lengkap
-              </label>
-              <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nama lengkap peserta"
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-3.5 text-sm focus:border-amber-600 focus:outline-none"
-                />
+            <>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">
+                  Nama Lengkap
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nama lengkap peserta"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-3.5 text-sm focus:border-amber-600 focus:outline-none"
+                  />
+                </div>
               </div>
-            </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">
+                  Username (URL Profil Publik)
+                </label>
+                <div className="relative">
+                  <AtSign className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    value={username}
+                    onChange={(e) =>
+                      setUsername(
+                        e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "")
+                      )
+                    }
+                    placeholder="rizrmdhn"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-3.5 text-sm focus:border-amber-600 focus:outline-none"
+                  />
+                </div>
+                {username && (
+                  <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                    Profil publik: study.alhukaikah.my.id/users/
+                    <strong className="text-amber-700 dark:text-amber-400">
+                      {username}
+                    </strong>
+                  </p>
+                )}
+              </div>
+            </>
           )}
 
           <div>
@@ -231,3 +292,26 @@ export default function LoginPage() {
     </div>
   );
 }
+  // ```[cite: 19]
+
+  // ---
+
+  // ### 2. Pastikan `signUp` di `src/contexts/AuthContext.jsx` Meneruskan `username`
+
+  // Periksa fungsi `signUp` di dalam **`src/contexts/AuthContext.jsx`** dan pastikan parameter `username` ikut dikirim ke `options.data`:
+
+  // ```javascript
+  // const signUp = async ({ email, password, fullName, username }) => {
+  //   const { data, error } = await supabase.auth.signUp({
+  //     email,
+  //     password,
+  //     options: {
+  //       data: {
+  //         full_name: fullName,
+  //         username: username,
+  //       },
+  //     },
+  //   });
+  //   if (error) throw error;
+  //   return data;
+  // };

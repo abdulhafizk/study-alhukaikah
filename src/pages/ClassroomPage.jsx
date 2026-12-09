@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
-import rehypeHighlight from "rehype-highlight";
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +11,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
+import MarkdownRenderer from "../components/MarkdownRenderer";
 
 function getYoutubeEmbedUrl(url) {
   if (!url) return null;
@@ -351,10 +350,10 @@ export default function ClassroomPage() {
             </div>
           )}
 
-          <div className="prose prose-sm sm:prose-base dark:prose-invert mt-6 max-w-none leading-relaxed">
-            <ReactMarkdown rehypePlugins={[rehypeHighlight]}>
-              {currentLesson.content_md || "*Materi sedang disusun.*"}
-            </ReactMarkdown>
+          <div className="mt-6 leading-relaxed">
+            <MarkdownRenderer
+              content={currentLesson.content_md || "*Materi sedang disusun.*"}
+            />
           </div>
         </article>
 

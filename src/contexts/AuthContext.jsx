@@ -70,13 +70,14 @@ export function AuthProvider({ children }) {
     };
   }, [fetchProfile]);
 
-  const signUp = async ({ email, password, fullName }) => {
+  const signUp = async ({ email, password, fullName, username }) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           full_name: fullName,
+          ...(username ? { username } : {}),
         },
       },
     });
@@ -111,12 +112,17 @@ export function AuthProvider({ children }) {
     setProfile(null);
   };
 
+  const role = profile?.role || "student";
+
   const value = {
     user,
     profile,
+    role,
     loading,
     isAuthenticated: Boolean(user),
-    isAdmin: profile?.role === "admin",
+    isAdmin: role === "admin",
+    isTeacher: role === "teacher",
+    isStaff: role === "admin" || role === "teacher",
     signUp,
     signIn,
     signInWithGithub,

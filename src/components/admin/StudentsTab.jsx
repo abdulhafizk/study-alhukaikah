@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search, UserMinus } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import ConfirmDialog from "./ConfirmDialog";
 
 export default function StudentsTab({
   courses,
@@ -11,25 +12,26 @@ export default function StudentsTab({
   flash,
 }) {
   const [search, setSearch] = useState("");
+  const [kickTarget, setKickTarget] = useState(null); // { id, studentName, courseTitle }
+  const [kicking, setKicking] = useState(false);
 
-  const handleRemoveEnrollment = async (enrollmentId, studentName) => {
-    if (
-      !confirm(
-        `Keluarkan ${studentName || "peserta ini"} dari kelas tersebut?`
-      )
-    )
-      return;
+  const handleConfirmKick = async () => {
+    if (!kickTarget) return;
+    setKicking(true);
 
     const { error } = await supabase
       .from("enrollments")
       .delete()
-      .eq("id", enrollmentId);
+      .eq("id", kickTarget.id);
+
+    setKicking(false);
 
     if (error) {
       alert("Gagal mengeluarkan peserta: " + error.message);
       return;
     }
 
+    setKickTarget(null);
     await onRefreshEnrollments();
     flash("Peserta telah dikeluarkan dari kelas.");
   };
@@ -153,10 +155,13 @@ export default function StudentsTab({
                       <button
                         type="button"
                         onClick={() =>
-                          handleRemoveEnrollment(
-                            item.id,
-                            item.profiles?.full_name
-                          )
+                          setKickTarget({
+                            id: item.id,
+                            studentName:
+                              item.profiles?.full_name || "Peserta ini",
+                            courseTitle:
+                              item.courses?.title || "kelas tersebut",
+                          })
                         }
                         title="Keluarkan dari kelas"
                         className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-red-500/30 px-3 py-1.5 text-[11px] font-semibold text-red-600 hover:bg-red-500/10"
@@ -172,6 +177,20 @@ export default function StudentsTab({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(kickTarget)}
+        title="Keluarkan Peserta?"
+        message={
+          kickTarget
+            ? `Apakah kamu yakin ingin mengeluarkan ${kickTarget.studentName} dari kelas "${kickTarget.courseTitle}"?`
+            : ""
+        }
+        confirmLabel="Ya, Keluarkan"
+        loading={kicking}
+        onClose={() => setKickTarget(null)}
+        onConfirm={handleConfirmKick}
+      />
     </div>
   );
 }

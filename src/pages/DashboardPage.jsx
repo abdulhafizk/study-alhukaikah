@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
   CheckCircle2,
@@ -12,15 +12,20 @@ import {
   Award,
   AlertCircle,
   Lock,
+  UserCheck,
+  Pencil,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { formatRupiah } from "../utils/billing";
+import EditProfileModal from "../components/EditProfileModal";
 
 export default function DashboardPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("courses"); // "courses" | "orders" | "submissions"
+  const [activeTab, setActiveTab] = useState("courses");
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
   const [enrolledCourses, setEnrolledCourses] = useState([]);
   const [recommendedCourses, setRecommendedCourses] = useState([]);
@@ -33,10 +38,17 @@ export default function DashboardPage() {
     totalLessons: 0,
   });
 
+  useEffect(() => {
+    if (searchParams.get("editProfile") === "1") {
+      setIsEditProfileOpen(true);
+      searchParams.delete("editProfile");
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
 
-    // 0. Ambil user aktif & profil dari Supabase langsung
     const {
       data: { user: authUser },
     } = await supabase.auth.getUser();
@@ -50,13 +62,12 @@ export default function DashboardPage() {
 
     const { data: profileData } = await supabase
       .from("profiles")
-      .select("full_name, username")
+      .select("*")
       .eq("id", authUser.id)
       .maybeSingle();
 
     setProfile(profileData);
 
-    // 1. Ambil kelas yang diikuti peserta beserta bab & modulnya
     const { data: enrollData } = await supabase
       .from("enrollments")
       .select(
@@ -74,7 +85,6 @@ export default function DashboardPage() {
       .eq("user_id", authUser.id)
       .order("enrolled_at", { ascending: false });
 
-    // 2. Ambil progres modul yang sudah selesai
     const { data: progressData } = await supabase
       .from("lesson_progress")
       .select("lesson_id, completed_at")
@@ -142,7 +152,6 @@ export default function DashboardPage() {
       totalLessons: sumTotalLessons,
     });
 
-    // 3. Jika belum ada kelas, ambil 3 kelas terbaru dari katalog sebagai rekomendasi
     if (normalizedCourses.length === 0) {
       const { data: catalogData } = await supabase
         .from("courses")
@@ -156,7 +165,6 @@ export default function DashboardPage() {
       setRecommendedCourses(catalogData || []);
     }
 
-    // 4. Ambil riwayat transaksi / invoice peserta
     const { data: orderData } = await supabase
       .from("orders")
       .select("*, courses ( title, slug )")
@@ -165,7 +173,6 @@ export default function DashboardPage() {
 
     setOrders(orderData || []);
 
-    // 5. Ambil riwayat pengumpulan tugas peserta
     const { data: subData } = await supabase
       .from("submissions")
       .select(
@@ -209,6 +216,30 @@ export default function DashboardPage() {
               Pantau progres modul yang sedang kamu pelajari dan lanjutkan
               latihanmu.
             </p>
+
+            {/* TOMBOL PROFIL PUBLIK & EDIT PROFIL */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {profile?.username && (
+                <Link
+                  to={`/users/${profile.username}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-500"
+                >
+                  <UserCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                  <span>Profil Publik (@{profile.username})</span>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsEditProfileOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-500"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>
+                  {profile?.username ? "Edit Profil" : "Lengkapi Profil Publik"}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* 4 KARTU METRIK MINI */}
@@ -252,7 +283,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* KARTU LANJUTKAN BELAJAR (MUNCUL JIKA ADA KELAS AKTIF) */}
+        {/* KARTU LANJUTKAN BELAJAR */}
         {continueCourse && (
           <div className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 sm:flex-row sm:items-center">
             <div className="space-y-1">
@@ -272,7 +303,7 @@ export default function DashboardPage() {
             </div>
 
             <Link
-              to={`/learn/${continueCourse.slug}/${continueCourse.nextLesson.slug}`}
+              to={`/belajar/${continueCourse.slug}/${continueCourse.nextLesson.slug}`}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
             >
               <PlayCircle className="h-4 w-4" />
@@ -331,7 +362,7 @@ export default function DashboardPage() {
         </div>
 
         <Link
-          to="/courses"
+          to="/"
           className="text-xs font-semibold text-amber-700 hover:underline dark:text-amber-400"
         >
           + Jelajahi Katalog Kelas
@@ -346,7 +377,6 @@ export default function DashboardPage() {
           </div>
         ) : activeTab === "courses" ? (
           enrolledCourses.length === 0 ? (
-            /* EMPTY STATE + REKOMENDASI KELAS */
             <div className="space-y-8">
               <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center">
                 <BookOpen className="mx-auto h-8 w-8 text-amber-600 dark:text-amber-400" />
@@ -358,7 +388,7 @@ export default function DashboardPage() {
                   kuis, dan melacak progres belajarmu.
                 </p>
                 <Link
-                  to="/courses"
+                  to="/"
                   className="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-700 px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
                 >
                   <span>Lihat Semua Katalog Kelas</span>
@@ -375,7 +405,7 @@ export default function DashboardPage() {
                     {recommendedCourses.map((rc) => (
                       <Link
                         key={rc.id}
-                        to={`/courses/${rc.slug}`}
+                        to={`/kelas/${rc.slug}`}
                         className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-600"
                       >
                         <div>
@@ -424,7 +454,6 @@ export default function DashboardPage() {
               )}
             </div>
           ) : (
-            /* GRID KELAS YANG DIIKUTI PESERTA */
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {enrolledCourses.map((course) => {
                 const isCompleted =
@@ -465,7 +494,6 @@ export default function DashboardPage() {
                           {course.title}
                         </h3>
 
-                        {/* PROGRESS BAR */}
                         <div className="mt-4">
                           <div className="mb-1.5 flex items-center justify-between text-[11px]">
                             <span className="text-[var(--text-secondary)]">
@@ -490,7 +518,7 @@ export default function DashboardPage() {
                     <div className="border-t border-[var(--border-hairline)] p-4">
                       {course.nextLesson ? (
                         <Link
-                          to={`/learn/${course.slug}/${course.nextLesson.slug}`}
+                          to={`/belajar/${course.slug}/${course.nextLesson.slug}`}
                           className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-amber-700 dark:bg-amber-400 dark:text-stone-950"
                         >
                           <span>
@@ -500,7 +528,7 @@ export default function DashboardPage() {
                         </Link>
                       ) : (
                         <Link
-                          to={`/courses/${course.slug}`}
+                          to={`/kelas/${course.slug}`}
                           className="flex w-full items-center justify-center rounded-xl border border-[var(--border-hairline)] px-4 py-2 text-xs font-semibold"
                         >
                           Lihat Detail Kelas
@@ -513,7 +541,6 @@ export default function DashboardPage() {
             </div>
           )
         ) : activeTab === "orders" ? (
-          /* TAB RIWAYAT TRANSAKSI PESERTA */
           orders.length === 0 ? (
             <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
               Belum ada riwayat pembelian kelas berbayar.
@@ -575,7 +602,7 @@ export default function DashboardPage() {
 
                   {ord.courses?.slug && (
                     <Link
-                      to={`/courses/${ord.courses.slug}`}
+                      to={`/kelas/${ord.courses.slug}`}
                       className="inline-flex shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] px-4 py-2 text-xs font-semibold hover:border-amber-600"
                     >
                       {ord.status === "paid" ? "Buka Kelas" : "Cek Invoice"}
@@ -585,8 +612,7 @@ export default function DashboardPage() {
               ))}
             </div>
           )
-        ) : /* TAB RIWAYAT TUGAS PROYEK PESERTA */
-        submissions.length === 0 ? (
+        ) : submissions.length === 0 ? (
           <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
             Kamu belum mengumpulkan tugas proyek apa pun.
           </div>
@@ -640,6 +666,15 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* MODAL EDIT PROFIL PUBLIK */}
+      <EditProfileModal
+        isOpen={isEditProfileOpen}
+        userId={user?.id}
+        initialProfile={profile}
+        onClose={() => setIsEditProfileOpen(false)}
+        onSaved={fetchDashboardData}
+      />
     </div>
   );
 }
