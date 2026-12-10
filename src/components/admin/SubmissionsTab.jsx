@@ -24,7 +24,7 @@ export default function SubmissionsTab({
 
   if (submissions.length === 0) {
     return (
-      <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
         Belum ada tugas proyek yang dikumpulkan peserta.
       </div>
     );
@@ -35,7 +35,7 @@ export default function SubmissionsTab({
       {submissions.map((sub) => (
         <div
           key={sub.id}
-          className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6"
+          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>

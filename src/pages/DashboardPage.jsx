@@ -7,7 +7,6 @@ import {
   CreditCard,
   FileCode2,
   ArrowRight,
-  Sparkles,
   PlayCircle,
   Award,
   AlertCircle,
@@ -235,21 +234,12 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-{/* BANNER HEADER & RINGKASAN STATISTIK (GAYA EXECUTIVE CARD) */}
-      <section className="relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#111216]">
-        {/* Ambient Glow halus di latar belakang */}
-        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
-
+      {/* BANNER HEADER & RINGKASAN STATISTIK */}
+      <section className="animate-impeccable-rise relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
         {/* Baris Atas: Judul Kiri & Tombol Aksi Kanan */}
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-400">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Dashboard Belajar Peserta</span>
-            </div>
-
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">
               Halo, {displayName}
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
@@ -263,7 +253,7 @@ export default function DashboardPage() {
               className="mt-4 flex max-w-md items-center gap-2"
             >
               <div className="relative flex-1">
-                <Ticket className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-600 dark:text-amber-400" />
+                <Ticket className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-700 dark:text-amber-400" />
                 <input
                   type="text"
                   value={referralInput}
@@ -271,13 +261,13 @@ export default function DashboardPage() {
                     setReferralInput(e.target.value.toUpperCase())
                   }
                   placeholder="Masukkan kode referral..."
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3 font-mono text-xs uppercase focus:border-amber-500 focus:outline-none dark:border-white/10 dark:bg-white/[0.03]"
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3 font-mono text-xs uppercase focus:border-amber-600 focus:outline-none dark:focus:border-amber-400"
                 />
               </div>
               <button
                 type="submit"
                 disabled={redeeming || !referralInput.trim()}
-                className="shrink-0 cursor-pointer rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.28)] transition hover:bg-amber-500 disabled:opacity-40 dark:bg-amber-400 dark:text-stone-950"
+                className="shrink-0 cursor-pointer rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-amber-800 disabled:opacity-40 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300"
               >
                 {redeeming ? "..." : "Klaim Kode"}
               </button>
@@ -311,7 +301,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setIsEditProfileOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-[0_0_24px_rgba(245,158,11,0.35)] transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300"
             >
               <Pencil className="h-3.5 w-3.5" />
               <span>
@@ -321,8 +311,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Baris Bawah: 4 Kolom Statistik dengan Pembatas Vertikal (seperti gambar 2) */}
-        <div className="relative mt-7 grid grid-cols-2 gap-y-5 border-t border-[var(--border-hairline)] pt-6 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border-hairline)] dark:border-white/10 dark:sm:divide-white/10">
+        {/* Baris Bawah: 4 Kolom Statistik dengan Pembatas Vertikal */}
+        <div className="relative mt-7 grid grid-cols-2 gap-y-5 border-t border-[var(--border-hairline)] pt-6 tabular-nums sm:grid-cols-4 sm:divide-x sm:divide-[var(--border-hairline)]">
           <div className="pr-4">
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
               <span>Kelas Diikuti</span>
@@ -469,13 +459,13 @@ export default function DashboardPage() {
       {/* KONTEN TAB */}
       <div className="mt-6">
         {loading ? (
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
             Memuat data belajarmu...
           </div>
         ) : activeTab === "courses" ? (
           enrolledCourses.length === 0 ? (
             <div className="space-y-8">
-              <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center">
+              <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center">
                 <BookOpen className="mx-auto h-8 w-8 text-amber-600 dark:text-amber-400" />
                 <h2 className="mt-3 text-base font-bold">
                   Kamu belum mengambil kelas apa pun
@@ -503,7 +493,7 @@ export default function DashboardPage() {
                       <Link
                         key={rc.id}
                         to={`/kelas/${rc.slug}`}
-                        className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-600"
+                        className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:-translate-y-0.5 hover:border-amber-600/55"
                       >
                         <div>
                           <div className="relative h-36 bg-[var(--bg-subtle)]">
@@ -559,7 +549,7 @@ export default function DashboardPage() {
                 return (
                   <article
                     key={course.enrollmentId}
-                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-600/60"
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:-translate-y-0.5 hover:border-amber-600/55"
                   >
                     <div>
                       <div className="relative h-36 bg-[var(--bg-subtle)]">
@@ -639,7 +629,7 @@ export default function DashboardPage() {
           )
         ) : activeTab === "orders" ? (
           orders.length === 0 ? (
-            <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
               Belum ada riwayat pembelian kelas berbayar.
             </div>
           ) : (
@@ -647,7 +637,7 @@ export default function DashboardPage() {
               {orders.map((ord) => (
                 <div
                   key={ord.id}
-                  className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 tabular-nums sm:flex-row sm:items-center"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -710,7 +700,7 @@ export default function DashboardPage() {
             </div>
           )
         ) : submissions.length === 0 ? (
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
             Kamu belum mengumpulkan tugas proyek apa pun.
           </div>
         ) : (
@@ -718,7 +708,7 @@ export default function DashboardPage() {
             {submissions.map((sub) => (
               <div
                 key={sub.id}
-                className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+                className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

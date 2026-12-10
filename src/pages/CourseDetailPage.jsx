@@ -348,18 +348,18 @@ export default function CourseDetailPage() {
       </div>
 
       {/* Header Silabus & Panel Akses / Pembayaran */}
-      <header className="mt-8 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 sm:p-10">
+      <header className="animate-impeccable-rise mt-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 sm:p-10">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
           <div className="space-y-3 lg:col-span-7">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
+            <h1 className="text-2xl font-extrabold tracking-[-0.025em] sm:text-4xl">
               {course.title}
             </h1>
-            <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+            <p className="max-w-[65ch] text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
               {course.description ||
                 "Kurikulum terstruktur dengan materi bacaan, contoh kode, dan latihan praktik."}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[var(--text-secondary)]">
+            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs tabular-nums text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1.5">
                 <Layers className="h-4 w-4 text-amber-700 dark:text-amber-400" />
                 <span>{course.chapters.length} Bab</span>
@@ -572,19 +572,19 @@ export default function CourseDetailPage() {
 
       {/* Daftar Bab & Modul */}
       <section className="mt-8 space-y-5">
-        <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+        <h2 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
           Struktur Kurikulum
         </h2>
 
         {course.chapters.length === 0 ? (
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-secondary)]">
             Belum ada bab yang ditambahkan pada kelas ini.
           </div>
         ) : (
           course.chapters.map((chapter, chIdx) => (
             <div
               key={chapter.id}
-              className="overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+              className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
             >
               <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 px-6 py-4">
                 <p className="text-xs font-bold sm:text-sm">

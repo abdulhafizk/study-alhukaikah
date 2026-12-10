@@ -214,10 +214,9 @@ export default function ReferralProgramPage() {
       description:
         "Akses modul bacaan, video panduan, dan silabus kelas khusus dalam paket referral.",
       icon: BookOpen,
-      accentText: "text-amber-600 dark:text-amber-400",
+      accentText: "text-amber-700 dark:text-amber-400",
       accentBg: "bg-amber-500/15 border-amber-500/30",
-      activeRing:
-        "border-amber-500/70 shadow-[0_0_28px_rgba(245,158,11,0.16)]",
+      activeRing: "border-amber-600/70 dark:border-amber-400/70",
     },
     {
       id: "tugas",
@@ -226,10 +225,9 @@ export default function ReferralProgramPage() {
       description:
         "Pantau status pengumpulan proyek praktik dan baca umpan balik langsung dari pengajar.",
       icon: FileCode2,
-      accentText: "text-emerald-600 dark:text-emerald-400",
+      accentText: "text-emerald-700 dark:text-emerald-400",
       accentBg: "bg-emerald-500/15 border-emerald-500/30",
-      activeRing:
-        "border-emerald-500/70 shadow-[0_0_28px_rgba(16,185,129,0.16)]",
+      activeRing: "border-emerald-600/70 dark:border-emerald-400/70",
     },
     {
       id: "diskusi",
@@ -238,24 +236,18 @@ export default function ReferralProgramPage() {
       description:
         "Ruang tanya-jawab kendala teknis dan diskusi materi bersama pengajar serta sesama peserta.",
       icon: MessageSquare,
-      accentText: "text-sky-600 dark:text-sky-400",
+      accentText: "text-sky-700 dark:text-sky-400",
       accentBg: "bg-sky-500/15 border-sky-500/30",
-      activeRing: "border-sky-500/70 shadow-[0_0_28px_rgba(14,165,233,0.16)]",
+      activeRing: "border-sky-600/70 dark:border-sky-400/70",
     },
   ];
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-      {/* BANNER HEADER GAYA EXECUTIVE GLOW */}
-      <section className="relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-9 dark:border-white/10 dark:bg-gradient-to-r dark:from-[#171412] dark:via-[#111216] dark:to-[#22121a]">
+      <section className="animate-impeccable-rise relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-9">
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
-              <Ticket className="h-3.5 w-3.5" />
-              <span>Akses Paket & Kelas Khusus</span>
-            </div>
-
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">
               Program & Kelas Referral
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
@@ -271,7 +263,7 @@ export default function ReferralProgramPage() {
               setErrorMsg("");
               setIsModalOpen(true);
             }}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-xs font-bold text-white shadow-[0_0_28px_rgba(245,158,11,0.4)] transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-3 text-xs font-bold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300"
           >
             <Plus className="h-4 w-4" />
             <span>Klaim Kode Baru</span>
@@ -290,10 +282,10 @@ export default function ReferralProgramPage() {
               key={box.id}
               type="button"
               onClick={() => setActiveSection(box.id)}
-              className={`group flex cursor-pointer flex-col justify-between rounded-3xl border bg-[var(--bg-surface)] p-6 text-left transition-all hover:-translate-y-0.5 dark:bg-[#111216] ${
+              className={`group flex cursor-pointer flex-col justify-between rounded-2xl border bg-[var(--bg-surface)] p-6 text-left transition-all hover:-translate-y-0.5 ${
                 isActive
                   ? box.activeRing
-                  : "border-[var(--border-hairline)] hover:border-white/25 dark:border-white/10"
+                  : "border-[var(--border-hairline)] hover:border-amber-600/40"
               }`}
             >
               <div>
@@ -346,7 +338,7 @@ export default function ReferralProgramPage() {
             {referralPackages.map((pkg) => (
               <section
                 key={pkg.redemptionId}
-                className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7 dark:border-white/10 dark:bg-[#111216]"
+                className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
                   <div>
@@ -453,7 +445,7 @@ export default function ReferralProgramPage() {
 
         {/* === 2. SECTION REVIEW TUGAS === */}
         {activeSection === "tugas" && (
-          <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7 dark:border-white/10 dark:bg-[#111216]">
+          <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
               <div>
                 <h3 className="text-base font-bold">
@@ -546,7 +538,7 @@ export default function ReferralProgramPage() {
 
         {/* === 3. SECTION DISKUSI === */}
         {activeSection === "diskusi" && (
-          <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7 dark:border-white/10 dark:bg-[#111216]">
+          <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
               <div>
                 <h3 className="text-base font-bold">
@@ -654,7 +646,7 @@ export default function ReferralProgramPage() {
               <button
                 type="submit"
                 disabled={sendingChat || !chatMessage.trim()}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-sky-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_0_20px_rgba(14,165,233,0.35)] transition hover:bg-sky-500 disabled:opacity-40"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-sky-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-sky-500 disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{sendingChat ? "..." : "Kirim"}</span>
@@ -671,7 +663,7 @@ export default function ReferralProgramPage() {
           onClick={() => !submitting && setIsModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl dark:border-white/10 dark:bg-[#111216]"
+            className="w-full max-w-md rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3 dark:border-white/10">
@@ -715,7 +707,7 @@ export default function ReferralProgramPage() {
                 <button
                   type="submit"
                   disabled={submitting || !codeInput.trim()}
-                  className="cursor-pointer rounded-xl bg-amber-600 px-5 py-2 font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.35)] disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                  className="cursor-pointer rounded-xl bg-amber-700 px-5 py-2 font-bold text-white transition hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
                 >
                   {submitting ? "Memproses..." : "Klaim Sekarang"}
                 </button>

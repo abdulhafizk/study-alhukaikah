@@ -144,18 +144,13 @@ export default function CourseSettingsModal({
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full max-w-3xl rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+        className="w-full max-w-3xl rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400">
-              {course ? "Konfigurasi Kelas" : "Kelas Baru"}
-            </p>
-            <h3 className="text-lg font-bold">
-              {course ? `Pengaturan: ${course.title}` : "Buat Kelas Baru"}
-            </h3>
-          </div>
+          <h3 className="text-lg font-bold tracking-tight">
+            {course ? `Pengaturan: ${course.title}` : "Buat Kelas Baru"}
+          </h3>
           <button
             type="button"
             onClick={onClose}

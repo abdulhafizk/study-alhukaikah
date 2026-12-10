@@ -171,10 +171,10 @@ export default function PublicProfilePage({ onOpenEditProfile }) {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-      {/* HEADER BANNER PROFIL ALA DICODING */}
-      <section className="overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+      {/* HEADER BANNER PROFIL */}
+      <section className="animate-impeccable-rise overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         {/* Sampul Atas */}
-        <div className="h-28 bg-gradient-to-r from-stone-900 via-amber-950/60 to-stone-900 sm:h-36" />
+        <div className="h-28 border-b border-[var(--border-hairline)] bg-[#191714] sm:h-36" />
 
         <div className="px-6 pb-7 sm:px-8">
           <div className="-mt-12 flex flex-col justify-between gap-4 sm:-mt-14 sm:flex-row sm:items-end">
@@ -184,10 +184,10 @@ export default function PublicProfilePage({ onOpenEditProfile }) {
                 <img
                   src={profile.avatar_url}
                   alt={profile.full_name}
-                  className="h-24 w-24 rounded-3xl border-4 border-[var(--bg-surface)] bg-[var(--bg-canvas)] object-cover shadow-lg sm:h-28 sm:w-28"
+                  className="h-24 w-24 rounded-2xl border-4 border-[var(--bg-surface)] bg-[var(--bg-canvas)] object-cover sm:h-28 sm:w-28"
                 />
               ) : (
-                <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-[var(--bg-surface)] bg-amber-500/20 text-2xl font-extrabold text-amber-700 shadow-lg dark:text-amber-300 sm:h-28 sm:w-28">
+                <div className="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-[var(--bg-surface)] bg-amber-500/20 text-2xl font-extrabold text-amber-800 dark:text-amber-300 sm:h-28 sm:w-28">
                   {initials}
                 </div>
               )}
@@ -380,7 +380,7 @@ export default function PublicProfilePage({ onOpenEditProfile }) {
       <div className="mt-6">
         {activeTab === "academies" ? (
           courses.length === 0 ? (
-            <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
               Belum ada kelas akademi yang diikuti.
             </div>
           ) : (
@@ -389,7 +389,7 @@ export default function PublicProfilePage({ onOpenEditProfile }) {
                 <Link
                   key={c.enrollmentId}
                   to={`/kelas/${c.slug}`}
-                  className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-500"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:-translate-y-0.5 hover:border-amber-600/55"
                 >
                   <div>
                     <div className="relative h-36 bg-[var(--bg-subtle)]">
@@ -462,7 +462,7 @@ export default function PublicProfilePage({ onOpenEditProfile }) {
             </div>
           )
         ) : reviewedTasks.length === 0 ? (
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
             Belum ada proyek yang lulus review mentor.
           </div>
         ) : (
@@ -470,7 +470,7 @@ export default function PublicProfilePage({ onOpenEditProfile }) {
             {reviewedTasks.map((task) => (
               <div
                 key={task.id}
-                className="flex flex-col justify-between rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+                className="flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
               >
                 <div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">

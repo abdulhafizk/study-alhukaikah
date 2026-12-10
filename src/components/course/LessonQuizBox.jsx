@@ -65,7 +65,7 @@ export default function LessonQuizBox({ lessonId, onPassed }) {
   };
 
   return (
-    <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
+    <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
         <div className="flex items-center gap-2">
           <HelpCircle className="h-4 w-4 text-amber-700 dark:text-amber-400" />

@@ -154,12 +154,9 @@ export default function ReferralsTab({
   return (
     <div className="space-y-6">
       {/* FORM BUAT PAKET KODE REFERRAL */}
-      <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
         <div className="mb-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400">
-            Program Bundling & Komunitas
-          </p>
-          <h2 className="mt-1 text-base font-bold">
+          <h2 className="text-base font-bold tracking-tight">
             Buat Paket Kode Referral Baru
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
@@ -302,7 +299,7 @@ export default function ReferralsTab({
         </h3>
 
         {referrals.length === 0 ? (
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
             Belum ada paket kode referral yang dibuat.
           </div>
         ) : (
@@ -316,7 +313,7 @@ export default function ReferralsTab({
             return (
               <div
                 key={ref.id}
-                className="overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+                className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
               >
                 <div className="flex flex-col justify-between gap-4 p-6 lg:flex-row lg:items-center">
                   <div className="space-y-2">

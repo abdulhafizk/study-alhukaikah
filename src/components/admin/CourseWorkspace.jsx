@@ -265,7 +265,7 @@ export default function CourseWorkspace({
   return (
     <div className="space-y-6">
       {/* HEADER WORKSPACE KELAS */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -321,7 +321,7 @@ export default function CourseWorkspace({
       <div className="grid items-start gap-8 lg:grid-cols-12">
         {/* KOLOM KIRI: STRUKTUR BAB & DAFTAR MODUL */}
         <aside className="space-y-4 lg:sticky lg:top-32 lg:col-span-4">
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
             <h3 className="text-xs font-bold uppercase tracking-[0.18em]">
               Struktur Bab ({course.chapters?.length || 0})
             </h3>
@@ -441,13 +441,13 @@ export default function CourseWorkspace({
         {/* KOLOM KANAN: EDITOR MODUL MATERI & KUIS */}
         <div className="space-y-6 lg:col-span-8">
           {course.chapters?.length === 0 ? (
-            <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
               Buat minimal satu bab di panel sebelah kiri sebelum menulis modul
               materi.
             </div>
           ) : (
             <>
-              <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+              <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
                   <div className="flex items-center gap-2">
                     <FileCode2 className="h-4 w-4 text-amber-700 dark:text-amber-400" />
@@ -599,7 +599,7 @@ export default function CourseWorkspace({
 
               {/* KELOLA KUIS PILIHAN GANDA */}
               {editingLessonId && (
-                <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+                <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
                   <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] pb-4">
                     <HelpCircle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
                     <h3 className="text-xs font-bold uppercase tracking-[0.18em]">

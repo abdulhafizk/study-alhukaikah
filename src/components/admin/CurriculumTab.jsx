@@ -63,20 +63,15 @@ export default function CurriculumTab({
         />
       ) : (
         <div className="space-y-6">
-          {/* Header Gaya Executive Ambient Glow (Seragam) */}
-          <div className="relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 dark:border-white/10 dark:bg-gradient-to-r dark:from-[#171412] dark:via-[#111216] dark:to-[#22121a]">
+          <div className="animate-impeccable-rise relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8">
             <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
               <div className="max-w-xl">
-                <div className="inline-flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Manajemen Kurikulum & Kelas</span>
-                </div>
-                <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
+                <h2 className="text-2xl font-extrabold tracking-[-0.025em]">
                   {isAdmin
                     ? `Daftar Semua Kelas (${courses.length})`
                     : `Kelas yang Saya Ampu (${courses.length})`}
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                   Pilih kelas untuk menyusun bab & materi, atau klik ikon
                   pengaturan untuk mengatur harga, pengajar, cover, dan akses
                   privat.
@@ -86,7 +81,7 @@ export default function CurriculumTab({
               <button
                 type="button"
                 onClick={openCreateCourseModal}
-                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-xs font-bold text-white shadow-[0_0_25px_rgba(245,158,11,0.38)] transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-700 px-5 py-3 text-xs font-bold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300"
               >
                 <Plus className="h-4 w-4" />
                 <span>Buat Kelas Baru</span>
@@ -95,18 +90,18 @@ export default function CurriculumTab({
           </div>
 
           {loading ? (
-            <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)] dark:border-white/10 dark:bg-[#111216]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
               Memuat daftar kelas...
             </div>
           ) : courses.length === 0 ? (
-            <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center dark:border-white/10 dark:bg-[#111216]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center">
               <p className="text-xs text-[var(--text-secondary)]">
                 Belum ada kelas yang tersedia.
               </p>
               <button
                 type="button"
                 onClick={openCreateCourseModal}
-                className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.3)] dark:bg-amber-400 dark:text-stone-950"
+                className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Buat Kelas Pertama</span>
@@ -126,7 +121,7 @@ export default function CurriculumTab({
                 return (
                   <article
                     key={course.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-500/60 dark:border-white/10 dark:bg-[#111216]"
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:-translate-y-0.5 hover:border-amber-600/55"
                   >
                     <div>
                       <div className="relative h-36 w-full bg-[var(--bg-subtle)]">

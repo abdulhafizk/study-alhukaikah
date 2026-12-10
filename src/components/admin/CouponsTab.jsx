@@ -69,7 +69,7 @@ export default function CouponsTab({
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
+      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em]">
           <Tag className="h-4 w-4 text-amber-700 dark:text-amber-400" />
           <h2>Buat Kode Kupon Baru</h2>
@@ -155,14 +155,14 @@ export default function CouponsTab({
 
       <section className="space-y-3 lg:col-span-7">
         {coupons.length === 0 ? (
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)]">
             Belum ada kode kupon yang dibuat.
           </div>
         ) : (
           coupons.map((cp) => (
             <div
               key={cp.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">

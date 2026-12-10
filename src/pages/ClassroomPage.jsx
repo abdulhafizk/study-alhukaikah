@@ -281,7 +281,7 @@ export default function ClassroomPage() {
     <div className="mx-auto grid max-w-7xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-12">
       {/* SIDEBAR KURIKULUM */}
       <aside className="lg:col-span-4 xl:col-span-3">
-        <div className="sticky top-20 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+        <div className="sticky top-20 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
           <Link
             to={`/kelas/${course.slug}`}
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -342,14 +342,14 @@ export default function ClassroomPage() {
 
       {/* AREA UTAMA MATERI */}
       <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-        <article className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
+        <article className="animate-impeccable-rise rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
           <div className="border-b border-[var(--border-hairline)] pb-5">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400">
-              Modul {currentIndex + 1} dari {allLessons.length}
-            </span>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">
               {currentLesson.title}
             </h1>
+            <p className="mt-1.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+              Modul {currentIndex + 1} dari {allLessons.length}
+            </p>
           </div>
 
           {embedUrl && (
@@ -378,11 +378,11 @@ export default function ClassroomPage() {
 
         {/* Form Tugas Praktik (Jika Modul Memiliki Tugas) */}
         {currentLesson.has_task && (
-          <section className="rounded-3xl border border-amber-500/35 bg-[var(--bg-surface)] p-6 sm:p-8">
+          <section className="rounded-2xl border border-amber-500/35 bg-[var(--bg-surface)] p-6 sm:p-8">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileCode2 className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-                <h2 className="text-xs font-bold uppercase tracking-[0.18em]">
+                <h2 className="text-sm font-bold tracking-tight">
                   Tugas Praktik Modul Ini
                 </h2>
               </div>
@@ -454,7 +454,7 @@ export default function ClassroomPage() {
         )}
 
         {/* Navigasi Prev / Tandai Selesai & Next */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
           {prevLesson ? (
             <Link
               to={`/belajar/${course.slug}/${prevLesson.slug}`}

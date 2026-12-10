@@ -46,7 +46,7 @@ export default function Navbar({ isDark, onToggleTheme }) {
             to="/"
             className="font-display inline-flex items-center gap-2 text-[15px] font-bold tracking-tight text-[var(--text-primary)]"
           >
-            <svg
+            {/* <svg
               viewBox="0 0 24 24"
               className="h-5 w-5 text-amber-700 dark:text-amber-400"
               fill="none"
@@ -59,7 +59,7 @@ export default function Navbar({ isDark, onToggleTheme }) {
               <rect x="3" y="4" width="18" height="16" rx="3" />
               <path d="M8 9l3 3-3 3" />
               <path d="M13 15h3" />
-            </svg>
+            </svg> */}
             <span>
               study
               <span className="text-amber-700 dark:text-amber-400">

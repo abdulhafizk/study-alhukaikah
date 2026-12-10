@@ -34,7 +34,7 @@ export default function OrdersTab({ orders, onOrderUpdated, flash }) {
 
   if (orders.length === 0) {
     return (
-      <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
+      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
         Belum ada transaksi kelas berbayar dari peserta.
       </div>
     );
@@ -45,7 +45,7 @@ export default function OrdersTab({ orders, onOrderUpdated, flash }) {
       {orders.map((ord) => (
         <div
           key={ord.id}
-          className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 md:flex-row md:items-center"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 md:flex-row md:items-center"
         >
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
