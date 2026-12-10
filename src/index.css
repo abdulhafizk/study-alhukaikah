@@ -86,6 +86,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    transition:
+      background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   h1,
@@ -147,13 +150,65 @@
   }
 }
 
+@keyframes impeccable-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes impeccable-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes impeccable-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-impeccable-rise {
   animation: impeccable-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-impeccable-page {
+  animation: impeccable-page-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-impeccable-modal {
+  animation: impeccable-modal-enter 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-impeccable-backdrop {
+  animation: impeccable-backdrop-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-impeccable-rise {
-    animation: none;
+  body,
+  .animate-impeccable-rise,
+  .animate-impeccable-page,
+  .animate-impeccable-modal,
+  .animate-impeccable-backdrop {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

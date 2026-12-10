@@ -83,20 +83,17 @@ export default function EditProfileModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="animate-impeccable-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={() => !saving && onClose()}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+        className="animate-impeccable-modal w-full max-w-2xl rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-400">
-              Identitas Publik
-            </p>
-            <h3 className="text-lg font-bold">Edit Profil Pengguna</h3>
-          </div>
+          <h3 className="text-lg font-bold tracking-tight">
+            Edit Profil Pengguna
+          </h3>
           <button
             type="button"
             onClick={onClose}
