@@ -11,7 +11,7 @@ import SubmissionsTab from "../components/admin/SubmissionsTab";
 import DeleteCourseModal from "../components/admin/DeleteCourseModal";
 
 export default function AdminStudioPage() {
-  const { user, isAdmin, isTeacher } = useAuth();
+  const { user, isAdmin, isTeacher, isStaff } = useAuth();
   const [activeTab, setActiveTab] = useState("curriculum");
   const [courses, setCourses] = useState([]);
   const [teachers, setTeachers] = useState([]);
@@ -115,8 +115,8 @@ export default function AdminStudioPage() {
     }
   }, [isAdmin, isTeacher, user?.id]);
 
-  const fetchReferrals = useCallback(async () => {
-    if (!isAdmin) return;
+const fetchReferrals = useCallback(async () => {
+    if (!isStaff) return;
     const { data, error } = await supabase
       .from("referral_codes")
       .select(
@@ -126,6 +126,10 @@ export default function AdminStudioPage() {
           course_id,
           courses ( id, title )
         ),
+        referral_code_teachers (
+          teacher_id,
+          profiles ( id, full_name, username )
+        ),
         referral_redemptions (
           id, redeemed_at,
           profiles ( id, full_name, username )
@@ -134,8 +138,12 @@ export default function AdminStudioPage() {
       )
       .order("created_at", { ascending: false });
 
-    if (!error && data) setReferrals(data);
-  }, [isAdmin]);
+    if (error) {
+      console.error("Gagal memuat paket referral:", error.message);
+      return;
+    }
+    if (data) setReferrals(data);
+  }, [isStaff]);
 
   const fetchCoupons = useCallback(async () => {
     if (!isAdmin) return;
@@ -298,8 +306,9 @@ export default function AdminStudioPage() {
         {activeTab === "referrals" && isAdmin && (
           <ReferralsTab
             courses={courses}
+            teachers={teachers}
             referrals={referrals}
-            onRefreshReferrals={fetchReferrals}
+            onRefresh={fetchReferrals}
             flash={flash}
           />
         )}

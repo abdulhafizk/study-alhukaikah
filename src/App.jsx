@@ -11,6 +11,7 @@ import AdminStudioPage from "./pages/AdminStudioPage";
 import DashboardPage from "./pages/DashboardPage";
 import PublicProfilePage from "./pages/PublicProfilePage";
 import ReferralProgramPage from "./pages/ReferralProgramPage";
+import TeacherReferralHubPage from "./pages/TeacherReferralHubPage";
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -28,6 +29,14 @@ function AnimatedRoutes() {
           element={
             <ProtectedRoute>
               <ReferralProgramPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ruang-pengajar"
+          element={
+            <ProtectedRoute>
+              <TeacherReferralHubPage />
             </ProtectedRoute>
           }
         />

@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   User,
   Ticket,
+  GraduationCap,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -46,20 +47,6 @@ export default function Navbar({ isDark, onToggleTheme }) {
             to="/"
             className="font-display inline-flex items-center gap-2 text-[15px] font-bold tracking-tight text-[var(--text-primary)]"
           >
-            {/* <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5 text-amber-700 dark:text-amber-400"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3" y="4" width="18" height="16" rx="3" />
-              <path d="M8 9l3 3-3 3" />
-              <path d="M13 15h3" />
-            </svg> */}
             <span>
               study
               <span className="text-amber-700 dark:text-amber-400">
@@ -101,15 +88,29 @@ export default function Navbar({ isDark, onToggleTheme }) {
             )}
 
             {isStaff && (
-              <Link
-                to="/admin"
-                className={navLinkClass(pathname.startsWith("/admin"))}
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
-                <span className="text-amber-800 dark:text-amber-300">
-                  {isAdmin ? "Studio Admin" : "Studio Pengajar"}
-                </span>
-              </Link>
+              <>
+                <Link
+                  to="/ruang-pengajar"
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                    pathname.startsWith("/ruang-pengajar")
+                      ? "border-sky-600/45 bg-sky-500/15 text-sky-900 dark:text-sky-200"
+                      : "border-sky-500/35 bg-sky-500/10 text-sky-800 hover:bg-sky-500/20 dark:text-sky-300"
+                  }`}
+                >
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  <span>Ruang Pengajar</span>
+                </Link>
+
+                <Link
+                  to="/admin"
+                  className={navLinkClass(pathname.startsWith("/admin"))}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+                  <span className="text-amber-800 dark:text-amber-300">
+                    {isAdmin ? "Studio Admin" : "Studio Pengajar"}
+                  </span>
+                </Link>
+              </>
             )}
           </nav>
         </div>

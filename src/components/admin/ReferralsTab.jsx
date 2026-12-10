@@ -2,37 +2,100 @@ import { useState } from "react";
 import {
   Ticket,
   Plus,
-  Users,
-  BookOpen,
-  Copy,
-  Check,
   Trash2,
   Power,
+  Copy,
+  Check,
+  Users,
+  BookOpen,
+  Calendar,
+  Sparkles,
+  X,
   ChevronDown,
   ChevronUp,
-  UserCheck,
+  Search,
+  Settings,
+  GraduationCap,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import ConfirmDialog from "./ConfirmDialog";
+
+function generateRandomReferralCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let suffix = "";
+  for (let i = 0; i < 6; i++) {
+    suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return `BATCH-${suffix}`;
+}
+
+function toDateInputValue(isoString) {
+  if (!isoString) return "";
+  try {
+    return new Date(isoString).toISOString().slice(0, 10);
+  } catch {
+    return "";
+  }
+}
 
 export default function ReferralsTab({
-  courses,
-  referrals,
-  onRefreshReferrals,
+  referrals = [],
+  courses = [],
+  teachers = [],
+  onRefresh,
   flash,
 }) {
+  // Modal Buat Baru / Edit Settings Kode Referral
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingReferral, setEditingReferral] = useState(null);
+
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [maxUses, setMaxUses] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
+  const [isActive, setIsActive] = useState(true);
   const [selectedCourseIds, setSelectedCourseIds] = useState([]);
-  const [creating, setCreating] = useState(false);
+  const [selectedTeacherIds, setSelectedTeacherIds] = useState([]);
+  const [saving, setSaving] = useState(false);
 
+  // Pencarian & UI State Kartu
+  const [searchQuery, setSearchQuery] = useState("");
+  const [copiedId, setCopiedId] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
-  const [copiedCode, setCopiedCode] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleting, setDeleting] = useState(false);
+
+  const openCreateModal = () => {
+    setEditingReferral(null);
+    setCode("");
+    setTitle("");
+    setDescription("");
+    setMaxUses("");
+    setExpiresAt("");
+    setIsActive(true);
+    setSelectedCourseIds([]);
+    setSelectedTeacherIds([]);
+    setIsModalOpen(true);
+  };
+
+  const openSettingsModal = (item) => {
+    setEditingReferral(item);
+    setCode(item.code || "");
+    setTitle(item.title || "");
+    setDescription(item.description || "");
+    setMaxUses(item.max_uses ? String(item.max_uses) : "");
+    setExpiresAt(toDateInputValue(item.expires_at));
+    setIsActive(Boolean(item.is_active));
+    setSelectedCourseIds(
+      (item.referral_code_courses || [])
+        .map((rcc) => rcc.course_id || rcc.courses?.id)
+        .filter(Boolean)
+    );
+    setSelectedTeacherIds(
+      (item.referral_code_teachers || [])
+        .map((rct) => rct.teacher_id || rct.profiles?.id)
+        .filter(Boolean)
+    );
+    setIsModalOpen(true);
+  };
 
   const toggleCourseSelection = (courseId) => {
     setSelectedCourseIds((prev) =>
@@ -42,448 +105,745 @@ export default function ReferralsTab({
     );
   };
 
-  const handleCreateReferral = async (e) => {
-    e.preventDefault();
-    const cleanCode = code
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9_-]/g, "");
+  const toggleTeacherSelection = (teacherId) => {
+    setSelectedTeacherIds((prev) =>
+      prev.includes(teacherId)
+        ? prev.filter((id) => id !== teacherId)
+        : [...prev, teacherId]
+    );
+  };
 
-    if (!cleanCode || !title.trim()) {
-      alert("Kode referral dan nama paket wajib diisi.");
-      return;
-    }
+  const handleSaveReferral = async (e) => {
+    e.preventDefault();
+    const cleanCode = code.trim().toUpperCase().replace(/\s+/g, "-");
+    if (!cleanCode || !title.trim()) return;
 
     if (selectedCourseIds.length === 0) {
-      alert("Pilih minimal 1 kelas khusus untuk paket kode referral ini.");
+      flash?.("Pilih minimal 1 kelas untuk paket referral ini.", "error");
       return;
     }
 
-    setCreating(true);
+    setSaving(true);
+    let targetReferralId = editingReferral?.id;
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const payload = {
+      code: cleanCode,
+      title: title.trim(),
+      description: description.trim() || null,
+      max_uses: maxUses ? Number(maxUses) : null,
+      expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
+      is_active: isActive,
+    };
 
-    const { data: createdRef, error } = await supabase
-      .from("referral_codes")
-      .insert({
-        code: cleanCode,
-        title: title.trim(),
-        description: description.trim() || null,
-        max_uses: maxUses ? Number(maxUses) : null,
-        expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
-        created_by: user?.id || null,
-      })
-      .select()
-      .single();
+    if (editingReferral) {
+      // MODE EDIT SETTINGS KODE REFERRAL
+      const { error } = await supabase
+        .from("referral_codes")
+        .update(payload)
+        .eq("id", editingReferral.id);
 
-    if (error) {
-      setCreating(false);
-      alert(
-        error.code === "23505"
-          ? `Kode "${cleanCode}" sudah ada. Gunakan kode lain.`
-          : "Gagal membuat kode referral: " + error.message
-      );
-      return;
+      if (error) {
+        setSaving(false);
+        flash?.("Gagal menyimpan pengaturan kode: " + error.message, "error");
+        return;
+      }
+
+      // Sinkronkan ulang daftar kelas & daftar teacher
+      await Promise.all([
+        supabase
+          .from("referral_code_courses")
+          .delete()
+          .eq("referral_code_id", editingReferral.id),
+        supabase
+          .from("referral_code_teachers")
+          .delete()
+          .eq("referral_code_id", editingReferral.id),
+      ]);
+    } else {
+      // MODE BUAT KODE REFERRAL BARU
+      const { data: created, error } = await supabase
+        .from("referral_codes")
+        .insert(payload)
+        .select()
+        .single();
+
+      if (error) {
+        setSaving(false);
+        flash?.("Gagal membuat kode referral: " + error.message, "error");
+        return;
+      }
+      targetReferralId = created.id;
     }
 
-    // Simpan relasi kelas-kelas yang tergabung di dalam paket kode referral
+    // Simpan relasi kelas (referral_code_courses)
     const courseRows = selectedCourseIds.map((courseId) => ({
-      referral_code_id: createdRef.id,
+      referral_code_id: targetReferralId,
       course_id: courseId,
     }));
 
-    const { error: relError } = await supabase
+    const { error: courseErr } = await supabase
       .from("referral_code_courses")
       .insert(courseRows);
 
-    setCreating(false);
-
-    if (relError) {
-      alert("Kode dibuat, tetapi gagal menautkan kelas: " + relError.message);
+    if (courseErr) {
+      setSaving(false);
+      flash?.("Gagal menautkan daftar kelas: " + courseErr.message, "error");
       return;
     }
 
-    setCode("");
-    setTitle("");
-    setDescription("");
-    setMaxUses("");
-    setExpiresAt("");
-    setSelectedCourseIds([]);
-    await onRefreshReferrals();
-    flash(`Paket kode referral "${cleanCode}" berhasil dibuat.`);
+    // Simpan relasi multi-teacher (referral_code_teachers)
+    if (selectedTeacherIds.length > 0) {
+      const teacherRows = selectedTeacherIds.map((teacherId) => ({
+        referral_code_id: targetReferralId,
+        teacher_id: teacherId,
+      }));
+
+      const { error: teacherErr } = await supabase
+        .from("referral_code_teachers")
+        .insert(teacherRows);
+
+      if (teacherErr) {
+        setSaving(false);
+        flash?.(
+          "Paket tersimpan, namun gagal menautkan pengajar: " +
+            teacherErr.message,
+          "error"
+        );
+        return;
+      }
+    }
+
+    setSaving(false);
+    setIsModalOpen(false);
+    flash?.(
+      editingReferral
+        ? `Pengaturan paket ${cleanCode} berhasil diperbarui.`
+        : `Paket kode referral ${cleanCode} berhasil dibuat.`
+    );
+    await onRefresh?.();
   };
 
-  const handleToggleActive = async (refItem) => {
+  const handleToggleActive = async (item) => {
     const { error } = await supabase
       .from("referral_codes")
-      .update({ is_active: !refItem.is_active })
-      .eq("id", refItem.id);
+      .update({ is_active: !item.is_active })
+      .eq("id", item.id);
 
-    if (!error) {
-      await onRefreshReferrals();
-      flash(
-        `Kode ${refItem.code} ${!refItem.is_active ? "diaktifkan" : "dinonaktifkan"}.`
-      );
+    if (error) {
+      flash?.("Gagal mengubah status kode: " + error.message, "error");
+      return;
     }
+    flash?.(
+      `Kode ${item.code} ${!item.is_active ? "diaktifkan" : "dinonaktifkan"}.`
+    );
+    await onRefresh?.();
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
+  const handleDeleteReferral = async (item) => {
+    const confirmed = window.confirm(
+      `Hapus permanen kode referral "${item.code}" (${item.title})?`
+    );
+    if (!confirmed) return;
+
     const { error } = await supabase
       .from("referral_codes")
       .delete()
-      .eq("id", deleteTarget.id);
-    setDeleting(false);
+      .eq("id", item.id);
 
-    if (!error) {
-      setDeleteTarget(null);
-      await onRefreshReferrals();
-      flash(`Paket kode referral "${deleteTarget.code}" berhasil dihapus.`);
+    if (error) {
+      flash?.("Gagal menghapus kode: " + error.message, "error");
+      return;
     }
+    flash?.(`Kode ${item.code} telah dihapus.`);
+    await onRefresh?.();
   };
 
-  const handleCopy = (text) => {
+  const handleCopyCode = (id, text) => {
     navigator.clipboard.writeText(text);
-    setCopiedCode(text);
-    setTimeout(() => setCopiedCode(null), 2000);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1800);
   };
+
+  const activeCount = referrals.filter((r) => r.is_active).length;
+  const totalMembers = referrals.reduce(
+    (acc, r) => acc + (r.referral_redemptions?.length || 0),
+    0
+  );
+
+  const filteredReferrals = referrals.filter((r) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      r.code?.toLowerCase().includes(q) ||
+      r.title?.toLowerCase().includes(q) ||
+      r.description?.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6">
-      {/* FORM BUAT PAKET KODE REFERRAL */}
-      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-        <div className="mb-4">
-          <h2 className="text-base font-bold tracking-tight">
-            Buat Paket Kode Referral Baru
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Satu kode referral dapat membuka akses ke beberapa kelas khusus
-            sekaligus.
-          </p>
+      {/* BANNER HEADER GAYA EXECUTIVE AMBIENT GLOW */}
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8 dark:border-white/10 dark:bg-gradient-to-r dark:from-[#171412] dark:via-[#111216] dark:to-[#22121a]">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-amber-500/15 blur-3xl" />
+
+        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400">
+              <Ticket className="h-3.5 w-3.5" />
+              <span>Manajemen Paket & Kode Referral</span>
+            </div>
+
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
+              Kode Referral & Akses Khusus
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+              Kelola paket kode akses beserta tim pengajar (teacher) dan daftar
+              kelas khusus di dalamnya.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-xs font-bold text-white shadow-[0_0_25px_rgba(245,158,11,0.38)] transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Buat Kode Referral</span>
+          </button>
         </div>
 
-        <form onSubmit={handleCreateReferral} className="space-y-4 text-xs">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className="mb-1 block font-semibold">Kode Referral</label>
-              <input
-                type="text"
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="Mis. BOOTCAMP-2026"
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 font-mono font-bold uppercase tracking-wider focus:border-amber-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block font-semibold">
-                Nama Paket / Program
-              </label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Mis. Kelas Khusus Mitra Kampus"
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block font-semibold">
-                Kuota Peserta (Opsional)
-              </label>
-              <input
-                type="number"
-                min={1}
-                value={maxUses}
-                onChange={(e) => setMaxUses(e.target.value)}
-                placeholder="Kosong = Tanpa batas"
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-600 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block font-semibold">
-                Berlaku Hingga (Opsional)
-              </label>
-              <input
-                type="date"
-                value={expiresAt}
-                onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
+        {/* Ringkasan Statistik */}
+        <div className="relative mt-6 grid grid-cols-3 gap-4 border-t border-[var(--border-hairline)] pt-5 text-xs dark:border-white/10">
           <div>
-            <label className="mb-1 block font-semibold">
-              Deskripsi Singkat Paket (Opsional)
-            </label>
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Catatan manfaat atau keterangan batch peserta..."
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 focus:border-amber-600 focus:outline-none"
-            />
+            <span className="text-[var(--text-secondary)]">Total Paket Kode</span>
+            <p className="mt-1 text-xl font-extrabold">{referrals.length}</p>
           </div>
-
-          {/* PILIH BANYAK KELAS KHUSUS */}
           <div>
-            <label className="mb-2 block font-semibold">
-              Pilih Kelas yang Termasuk dalam Kode Referral (
-              {selectedCourseIds.length} dipilih)
-            </label>
-            {courses.length === 0 ? (
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                Belum ada kelas tersedia. Buat kelas terlebih dahulu di tab
-                Kurikulum.
-              </p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {courses.map((c) => {
-                  const checked = selectedCourseIds.includes(c.id);
-                  return (
-                    <label
-                      key={c.id}
-                      className={`flex cursor-pointer items-start gap-2.5 rounded-2xl border p-3 transition ${
-                        checked
-                          ? "border-amber-500 bg-amber-500/10"
-                          : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-amber-500/40"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleCourseSelection(c.id)}
-                        className="mt-0.5"
-                      />
-                      <div className="min-w-0">
-                        <p className="line-clamp-1 font-semibold">{c.title}</p>
-                        <p className="text-[10px] text-[var(--text-secondary)]">
-                          {c.level} · {c.is_paid ? "Berbayar" : "Gratis"}
-                          {c.is_private ? " · Privat" : ""}
-                        </p>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
+            <span className="text-[var(--text-secondary)]">Kode Aktif</span>
+            <p className="mt-1 text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+              {activeCount}
+            </p>
           </div>
-
-          <div className="pt-1">
-            <button
-              type="submit"
-              disabled={creating}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 font-semibold text-white transition hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
-            >
-              <Plus className="h-4 w-4" />
-              <span>
-                {creating ? "Menyimpan..." : "Simpan Paket Kode Referral"}
-              </span>
-            </button>
+          <div>
+            <span className="text-[var(--text-secondary)]">Total Peserta Klaim</span>
+            <p className="mt-1 text-xl font-extrabold text-amber-600 dark:text-amber-400">
+              {totalMembers}
+            </p>
           </div>
-        </form>
+        </div>
       </section>
 
-      {/* DAFTAR PAKET KODE REFERRAL & PESERTA DI DALAMNYA */}
-      <section className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-          Daftar Kode Referral Aktif & Riwayat Peserta ({referrals.length})
-        </h3>
+      {/* BAR PENCARIAN */}
+      {referrals.length > 0 && (
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+            Daftar Paket Kode Referral ({filteredReferrals.length})
+          </p>
 
-        {referrals.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
-            Belum ada paket kode referral yang dibuat.
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-secondary)]" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari kode atau nama paket..."
+              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-2 pl-9 pr-3.5 text-xs focus:border-amber-500 focus:outline-none dark:border-white/10 dark:bg-[#111216]"
+            />
           </div>
-        ) : (
-          referrals.map((ref) => {
-            const members = ref.referral_redemptions || [];
-            const bundledCourses = (ref.referral_code_courses || [])
+        </div>
+      )}
+
+      {/* DAFTAR KARTU PAKET KODE REFERRAL */}
+      {filteredReferrals.length === 0 ? (
+        <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center dark:border-white/10 dark:bg-[#111216]">
+          <Ticket className="mx-auto h-8 w-8 text-amber-500 opacity-75" />
+          <p className="mt-2.5 text-sm font-bold">
+            {referrals.length === 0
+              ? "Belum ada paket kode referral"
+              : "Kode referral tidak ditemukan"}
+          </p>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            {referrals.length === 0
+              ? "Klik tombol “Buat Kode Referral” di kanan atas untuk membuat paket pertama."
+              : "Coba ubah kata kunci pencarianmu."}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredReferrals.map((item) => {
+            const members = item.referral_redemptions || [];
+            const bundledCourses = (item.referral_code_courses || [])
               .map((rcc) => rcc.courses)
               .filter(Boolean);
-            const isExpanded = expandedId === ref.id;
+            const bundledTeachers = (item.referral_code_teachers || [])
+              .map((rct) => rct.profiles)
+              .filter(Boolean);
+            const isExpanded = expandedId === item.id;
+            const isExpired =
+              item.expires_at && new Date(item.expires_at) < new Date();
 
             return (
-              <div
-                key={ref.id}
-                className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+              <article
+                key={item.id}
+                className="overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-500/40 dark:border-white/10 dark:bg-[#111216]"
               >
-                <div className="flex flex-col justify-between gap-4 p-6 lg:flex-row lg:items-center">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1 font-mono text-xs font-extrabold tracking-wider text-amber-800 dark:text-amber-300">
-                        <Ticket className="h-3.5 w-3.5" />
-                        <span>{ref.code}</span>
-                      </span>
+                <div className="p-5 sm:p-6">
+                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+                    {/* Info Kiri */}
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(item.id, item.code)}
+                          title="Klik untuk menyalin kode"
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3 py-1 font-mono text-xs font-extrabold text-amber-800 transition hover:bg-amber-500/25 dark:text-amber-300"
+                        >
+                          <Ticket className="h-3.5 w-3.5" />
+                          <span>{item.code}</span>
+                          {copiedId === item.id ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                          ) : (
+                            <Copy className="h-3 w-3 opacity-70" />
+                          )}
+                        </button>
 
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                            !item.is_active
+                              ? "bg-stone-500/15 text-stone-400"
+                              : isExpired
+                                ? "bg-rose-500/15 text-rose-400"
+                                : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                          }`}
+                        >
+                          {!item.is_active
+                            ? "Nonaktif"
+                            : isExpired
+                              ? "Kedaluwarsa"
+                              : "Aktif"}
+                        </span>
+
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] dark:border-white/10">
+                          <Users className="h-3 w-3" />
+                          <span>
+                            {members.length} / {item.max_uses || "∞"} Peserta
+                          </span>
+                        </span>
+
+                        {item.expires_at && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] dark:border-white/10">
+                            <Calendar className="h-3 w-3" />
+                            <span>
+                              s.d.{" "}
+                              {new Date(item.expires_at).toLocaleDateString(
+                                "id-ID",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                }
+                              )}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        <h3 className="text-base font-extrabold tracking-tight sm:text-lg">
+                          {item.title}
+                        </h3>
+                        {item.description && (
+                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Daftar Pengajar (Multi-Teacher) */}
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-secondary)]">
+                          <GraduationCap className="h-3.5 w-3.5 text-sky-500" />
+                          <span>Pengajar ({bundledTeachers.length}):</span>
+                        </span>
+                        {bundledTeachers.length === 0 ? (
+                          <span className="text-[11px] italic text-[var(--text-secondary)]">
+                            Belum ditentukan (klik Settings)
+                          </span>
+                        ) : (
+                          bundledTeachers.map((t) => (
+                            <span
+                              key={t.id}
+                              className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300"
+                            >
+                              {t.full_name || t.username}
+                            </span>
+                          ))
+                        )}
+                      </div>
+
+                      {/* Daftar Kelas Paket */}
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-secondary)]">
+                          <BookOpen className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                          <span>Kelas Paket ({bundledCourses.length}):</span>
+                        </span>
+                        {bundledCourses.map((c) => (
+                          <span
+                            key={c.id}
+                            className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] font-semibold dark:border-white/10"
+                          >
+                            {c.title}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Tombol Aksi Kanan: Anggota, Settings, Aktif/Nonaktif, Hapus */}
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => handleCopy(ref.code)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 py-1 text-[11px] font-semibold hover:border-amber-500"
+                        onClick={() =>
+                          setExpandedId(isExpanded ? null : item.id)
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-500/50 dark:border-white/10"
                       >
-                        {copiedCode === ref.code ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-500" />
-                            <span className="text-emerald-500">Tersalin</span>
-                          </>
+                        <Users className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                        <span>Anggota ({members.length})</span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
                         ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            <span>Salin</span>
-                          </>
+                          <ChevronDown className="h-3.5 w-3.5" />
                         )}
                       </button>
 
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                          ref.is_active
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                            : "bg-stone-500/15 text-[var(--text-secondary)]"
+                      <button
+                        type="button"
+                        onClick={() => openSettingsModal(item)}
+                        title="Pengaturan Paket Kode Referral"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-300"
+                      >
+                        <Settings className="h-3.5 w-3.5" />
+                        <span>Settings</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(item)}
+                        title={
+                          item.is_active
+                            ? "Nonaktifkan Kode"
+                            : "Aktifkan Kode"
+                        }
+                        className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition ${
+                          item.is_active
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] dark:border-white/10"
                         }`}
                       >
-                        {ref.is_active ? "Aktif" : "Nonaktif"}
-                      </span>
+                        <Power className="h-4 w-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteReferral(item)}
+                        title="Hapus Kode Referral"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-500 transition hover:bg-rose-500 hover:text-white"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-
-                    <h4 className="text-sm font-bold">{ref.title}</h4>
-                    {ref.description && (
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        {ref.description}
-                      </p>
-                    )}
-
-                    {/* Badge Kelas dalam Paket */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-secondary)]">
-                        <BookOpen className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                        <span>Kelas Paket ({bundledCourses.length}):</span>
-                      </span>
-                      {bundledCourses.map((c) => (
-                        <span
-                          key={c.id}
-                          className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] font-medium"
-                        >
-                          {c.title}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Aksi & Tombol Lihat Anggota Paket */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedId(isExpanded ? null : ref.id)
-                      }
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-semibold transition hover:border-amber-500"
-                    >
-                      <Users className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                      <span>
-                        Anggota Paket ({members.length}
-                        {ref.max_uses ? ` / ${ref.max_uses}` : ""})
-                      </span>
-                      {isExpanded ? (
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(ref)}
-                      title={
-                        ref.is_active ? "Nonaktifkan Kode" : "Aktifkan Kode"
-                      }
-                      className="cursor-pointer rounded-xl border border-[var(--border-hairline)] p-2 text-[var(--text-secondary)] hover:border-amber-500 hover:text-[var(--text-primary)]"
-                    >
-                      <Power className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(ref)}
-                      title="Hapus Paket Referral"
-                      className="cursor-pointer rounded-xl border border-red-500/30 p-2 text-red-500 hover:bg-red-500/10"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
                   </div>
                 </div>
 
-                {/* PANEL DAFTAR PESERTA DALAM PAKET REFERRAL */}
+                {/* Drawer Anggota Paket */}
                 {isExpanded && (
-                  <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-6 py-4">
-                    <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                      Peserta yang Tergabung dalam Kode {ref.code} (
-                      {members.length})
+                  <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-5 py-4 text-xs dark:border-white/10">
+                    <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                      Peserta yang Mengklaim Kode {item.code}
                     </p>
-
                     {members.length === 0 ? (
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Belum ada peserta yang mengklaim kode referral ini.
+                      <p className="text-[var(--text-secondary)]">
+                        Belum ada peserta yang mengklaim kode ini.
                       </p>
                     ) : (
-                      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                         {members.map((m) => (
                           <div
                             key={m.id}
-                            className="flex items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs"
+                            className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 dark:border-white/10 dark:bg-[#111216]"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <UserCheck className="h-4 w-4 shrink-0 text-emerald-500" />
-                              <div>
-                                <p className="font-bold">
-                                  {m.profiles?.full_name || "Peserta"}
+                            <div className="min-w-0">
+                              <p className="truncate font-bold">
+                                {m.profiles?.full_name || "Peserta"}
+                              </p>
+                              {m.profiles?.username && (
+                                <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                                  @{m.profiles.username}
                                 </p>
-                                <p className="text-[11px] text-[var(--text-secondary)]">
-                                  {m.profiles?.username
-                                    ? `@${m.profiles.username} · `
-                                    : ""}
-                                  {new Date(m.redeemed_at).toLocaleDateString(
-                                    "id-ID",
-                                    {
-                                      day: "numeric",
-                                      month: "short",
-                                      year: "numeric",
-                                    }
-                                  )}
-                                </p>
-                              </div>
+                              )}
                             </div>
+                            <span className="shrink-0 text-[10px] text-[var(--text-secondary)]">
+                              {new Date(m.redeemed_at).toLocaleDateString(
+                                "id-ID",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                }
+                              )}
+                            </span>
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
                 )}
-              </div>
+              </article>
             );
-          })
-        )}
-      </section>
+          })}
+        </div>
+      )}
 
-      <ConfirmDialog
-        isOpen={Boolean(deleteTarget)}
-        title="Hapus Paket Kode Referral?"
-        message={
-          deleteTarget
-            ? `Paket kode "${deleteTarget.code}" akan dihapus. Peserta yang sudah masuk kelas tetap dapat belajar, tetapi kode ini tidak bisa diklaim lagi.`
-            : ""
-        }
-        confirmLabel="Ya, Hapus Kode"
-        loading={deleting}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleConfirmDelete}
-      />
+      {/* MODAL BUAT / EDIT SETTINGS PAKET KODE REFERRAL */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => !saving && setIsModalOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl sm:p-7 dark:border-white/10 dark:bg-[#111216]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
+              <div>
+                <h3 className="text-base font-extrabold">
+                  {editingReferral
+                    ? `Pengaturan Kode Referral (${editingReferral.code})`
+                    : "Buat Paket Kode Referral Baru"}
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Atur kode akses, daftar kelas, serta tim pengajar (teacher)
+                  yang mendampingi paket ini.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="cursor-pointer rounded-full p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSaveReferral}
+              className="mt-5 space-y-4 text-xs"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block font-semibold">
+                    Kode Referral *
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      required
+                      value={code}
+                      onChange={(e) => setCode(e.target.value.toUpperCase())}
+                      placeholder="BOOTCAMP-2026"
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 font-mono text-xs uppercase focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCode(generateRandomReferralCode())}
+                      title="Acak Kode Otomatis"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Acak</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block font-semibold">
+                    Nama Paket / Program *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Contoh: Bootcamp Fullstack Batch 1"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block font-semibold">
+                    Kuota Peserta (Opsional)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={maxUses}
+                    onChange={(e) => setMaxUses(e.target.value)}
+                    placeholder="Kosong = Tanpa batas"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block font-semibold">
+                    Berlaku Hingga (Opsional)
+                  </label>
+                  <input
+                    type="date"
+                    value={expiresAt}
+                    onChange={(e) => setExpiresAt(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block font-semibold">
+                  Deskripsi Singkat Paket (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Catatan manfaat atau keterangan batch peserta..."
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              {/* Pilihan Multi-Teacher */}
+              <div>
+                <label className="mb-2 block font-semibold">
+                  Tim Pengajar / Teacher Paket ({selectedTeacherIds.length}{" "}
+                  dipilih)
+                </label>
+                {teachers.length === 0 ? (
+                  <p className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[11px] text-[var(--text-secondary)] dark:border-white/10">
+                    Belum ada pengguna dengan role teacher/admin yang tersedia.
+                  </p>
+                ) : (
+                  <div className="grid max-h-40 gap-2 overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 sm:grid-cols-2 dark:border-white/10">
+                    {teachers.map((t) => {
+                      const checked = selectedTeacherIds.includes(t.id);
+                      return (
+                        <label
+                          key={t.id}
+                          className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${
+                            checked
+                              ? "border-sky-500 bg-sky-500/10"
+                              : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-sky-500/40 dark:border-white/10 dark:bg-[#111216]"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleTeacherSelection(t.id)}
+                            className="accent-sky-500"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-bold">
+                              {t.full_name || t.username || "Pengajar"}
+                            </p>
+                            <p className="text-[10px] uppercase text-[var(--text-secondary)]">
+                              {t.role || "teacher"}
+                              {t.username ? ` · @${t.username}` : ""}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Pilihan Kelas dalam Paket */}
+              <div>
+                <label className="mb-2 block font-semibold">
+                  Kelas yang Termasuk dalam Kode Referral (
+                  {selectedCourseIds.length} dipilih) *
+                </label>
+                <div className="grid max-h-44 gap-2.5 overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 sm:grid-cols-2 dark:border-white/10">
+                  {courses.map((c) => {
+                    const checked = selectedCourseIds.includes(c.id);
+                    return (
+                      <label
+                        key={c.id}
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
+                          checked
+                            ? "border-amber-500 bg-amber-500/10"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-amber-500/40 dark:border-white/10 dark:bg-[#111216]"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCourseSelection(c.id)}
+                          className="mt-0.5 accent-amber-500"
+                        />
+                        <div className="min-w-0">
+                          <p className="line-clamp-1 font-bold">{c.title}</p>
+                          <p className="text-[11px] text-[var(--text-secondary)]">
+                            {c.level} · {c.is_paid ? "Berbayar" : "Gratis"}
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Toggle Status Aktif di dalam Settings */}
+              <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 dark:border-white/10">
+                <div>
+                  <p className="font-bold">Status Kode Referral Aktif</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    Peserta baru hanya dapat mengklaim kode jika status aktif.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="h-4 w-4 accent-emerald-500"
+                />
+              </label>
+
+              <div className="flex justify-end gap-2 border-t border-[var(--border-hairline)] pt-4 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="cursor-pointer rounded-xl border border-[var(--border-hairline)] px-4 py-2 font-semibold dark:border-white/10"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-5 py-2.5 font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.35)] transition hover:bg-amber-500 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                >
+                  <span>
+                    {saving
+                      ? "Menyimpan..."
+                      : editingReferral
+                        ? "Simpan Pengaturan"
+                        : "Simpan Paket Kode Referral"}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
