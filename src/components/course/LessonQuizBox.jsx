@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle, HelpCircle, RotateCcw } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 
@@ -7,6 +7,9 @@ export default function LessonQuizBox({ lessonId, onPassed }) {
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const onPassedRef = useRef(onPassed);
+  onPassedRef.current = onPassed;
 
   useEffect(() => {
     let isMounted = true;
@@ -24,8 +27,10 @@ export default function LessonQuizBox({ lessonId, onPassed }) {
       if (!isMounted) return;
       if (!error && data) {
         setQuestions(data);
-        if (data.length === 0) onPassed?.(true);
-        else onPassed?.(false);
+        onPassedRef.current?.(data.length === 0);
+      } else {
+        setQuestions([]);
+        onPassedRef.current?.(true);
       }
       setLoading(false);
     };
@@ -34,7 +39,7 @@ export default function LessonQuizBox({ lessonId, onPassed }) {
     return () => {
       isMounted = false;
     };
-  }, [lessonId, onPassed]);
+  }, [lessonId]);
 
   if (loading || questions.length === 0) return null;
 

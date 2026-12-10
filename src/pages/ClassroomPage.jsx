@@ -12,6 +12,7 @@ import {
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import MarkdownRenderer from "../components/MarkdownRenderer";
+import LessonQuizBox from "../components/course/LessonQuizBox";
 
 function getYoutubeEmbedUrl(url) {
   if (!url) return null;
@@ -24,13 +25,16 @@ function getYoutubeEmbedUrl(url) {
 export default function ClassroomPage() {
   const { slug, modul } = useParams();
   const navigate = useNavigate();
-  const { user, isAuthenticated, isAdmin } = useAuth();
+  const { user, isAuthenticated, isAdmin, isStaff } = useAuth();
 
   const [course, setCourse] = useState(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [completedIds, setCompletedIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
+
+  // Status kelulusan kuis modul saat ini (true jika tidak ada kuis atau skor >= 70%)
+  const [quizPassed, setQuizPassed] = useState(true);
 
   // State Tugas Praktik
   const [submission, setSubmission] = useState(null);
@@ -171,9 +175,10 @@ export default function ClassroomPage() {
     );
   }
 
-  // Proteksi: harus terdaftar (atau admin) kecuali modul bertanda Pratinjau Gratis
+  // Proteksi: harus terdaftar (atau admin/teacher) kecuali modul bertanda Pratinjau Gratis
   const canAccessCurrentLesson =
-    currentLesson.is_free_preview || (isAuthenticated && (isEnrolled || isAdmin));
+    currentLesson.is_free_preview ||
+    (isAuthenticated && (isEnrolled || isAdmin || isStaff));
 
   if (!canAccessCurrentLesson) {
     return (
@@ -206,10 +211,18 @@ export default function ClassroomPage() {
 
   const isCompleted = completedIds.has(currentLesson.id);
   const embedUrl = getYoutubeEmbedUrl(currentLesson.video_url);
+  const canCompleteLesson = isCompleted || quizPassed;
 
   const handleMarkCompleteAndNext = async () => {
     if (!isAuthenticated) {
       navigate("/login");
+      return;
+    }
+
+    if (!canCompleteLesson) {
+      alert(
+        "Selesaikan kuis evaluasi modul ini dengan skor minimal 70% terlebih dahulu."
+      );
       return;
     }
 
@@ -291,7 +304,7 @@ export default function ClassroomPage() {
                     const done = completedIds.has(les.id);
                     const unlocked =
                       les.is_free_preview ||
-                      (isAuthenticated && (isEnrolled || isAdmin));
+                      (isAuthenticated && (isEnrolled || isAdmin || isStaff));
 
                     return (
                       <li key={les.id}>
@@ -356,6 +369,12 @@ export default function ClassroomPage() {
             />
           </div>
         </article>
+
+        {/* Kuis Evaluasi Modul (Otomatis muncul jika modul memiliki soal kuis) */}
+        <LessonQuizBox
+          lessonId={currentLesson.id}
+          onPassed={(passed) => setQuizPassed(passed)}
+        />
 
         {/* Form Tugas Praktik (Jika Modul Memiliki Tugas) */}
         {currentLesson.has_task && (
@@ -450,23 +469,32 @@ export default function ClassroomPage() {
 
           <button
             type="button"
-            disabled={marking}
+            disabled={marking || !canCompleteLesson}
             onClick={handleMarkCompleteAndNext}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+            title={
+              !canCompleteLesson
+                ? "Lulus kuis evaluasi modul (skor minimal 70%) terlebih dahulu"
+                : undefined
+            }
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CheckCircle2 className="h-4 w-4" />
             <span>
               {marking
                 ? "Menyimpan..."
-                : isCompleted
-                  ? nextLesson
-                    ? "Sudah Selesai · Lanjut Modul Berikutnya"
-                    : "Selesai · Ke Dashboard"
-                  : nextLesson
-                    ? "Tandai Selesai & Lanjut"
-                    : "Tandai Selesai & Selesaikan Kelas"}
+                : !canCompleteLesson
+                  ? "Lulus Kuis Dulu untuk Lanjut"
+                  : isCompleted
+                    ? nextLesson
+                      ? "Sudah Selesai · Lanjut Modul Berikutnya"
+                      : "Selesai · Ke Dashboard"
+                    : nextLesson
+                      ? "Tandai Selesai & Lanjut"
+                      : "Tandai Selesai & Selesaikan Kelas"}
             </span>
-            {nextLesson && <ArrowRight className="h-3.5 w-3.5" />}
+            {nextLesson && canCompleteLesson && (
+              <ArrowRight className="h-3.5 w-3.5" />
+            )}
           </button>
         </div>
       </div>
