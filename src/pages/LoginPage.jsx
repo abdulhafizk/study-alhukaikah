@@ -129,22 +129,19 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center px-5 py-12">
-      <div className="w-full rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 sm:p-8">
+      <div className="animate-impeccable-rise w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 sm:p-8">
         <div className="mb-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-400">
-            study.alhukaikah.my.id
-          </p>
-          <h1 className="mt-1.5 text-2xl font-bold tracking-tight">
+          <h1 className="text-2xl font-extrabold tracking-[-0.025em]">
             {mode === "login" ? "Masuk ke Ruang Belajar" : "Buat Akun Peserta"}
           </h1>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
             {mode === "login"
               ? "Lanjutkan progres materi dan latihan pemrogramanmu."
               : "Daftar gratis untuk menyimpan progres belajar dan mengumpulkan proyek."}
           </p>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 text-xs font-semibold">
+        <div className="mb-6 grid grid-cols-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => {

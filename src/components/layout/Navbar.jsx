@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Moon,
   Sun,
@@ -20,6 +20,7 @@ export default function Navbar({ isDark, onToggleTheme }) {
     signOut,
   } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const handleLogout = async () => {
     await signOut();
@@ -30,26 +31,55 @@ export default function Navbar({ isDark, onToggleTheme }) {
     ? `/users/${profile.username}`
     : "/dashboard?editProfile=1";
 
+  const navLinkClass = (active) =>
+    `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition ${
+      active
+        ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+    }`;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/92 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <div className="flex items-center gap-6">
-          <Link to="/" className="text-sm font-bold tracking-tight">
-            study
-            <span className="text-amber-700 dark:text-amber-400">
-              .alhukaikah
+        <div className="flex items-center gap-7">
+          <Link
+            to="/"
+            className="font-display inline-flex items-center gap-2 text-[15px] font-bold tracking-tight text-[var(--text-primary)]"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5 text-amber-700 dark:text-amber-400"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <path d="M8 9l3 3-3 3" />
+              <path d="M13 15h3" />
+            </svg>
+            <span>
+              study
+              <span className="text-amber-700 dark:text-amber-400">
+                .alhukaikah
+              </span>
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-5 text-xs font-semibold text-[var(--text-secondary)] sm:flex">
-            <Link to="/" className="transition hover:text-[var(--text-primary)]">
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden items-center gap-1.5 text-xs font-semibold sm:flex"
+          >
+            <Link to="/" className={navLinkClass(pathname === "/")}>
               Katalog Kelas
             </Link>
 
             {isAuthenticated && (
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-1.5 transition hover:text-[var(--text-primary)]"
+                className={navLinkClass(pathname.startsWith("/dashboard"))}
               >
                 <LayoutDashboard className="h-3.5 w-3.5" />
                 <span>Dashboard</span>
@@ -59,7 +89,11 @@ export default function Navbar({ isDark, onToggleTheme }) {
             {isAuthenticated && hasReferral && (
               <Link
                 to="/program-referral"
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-300"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                  pathname.startsWith("/program-referral")
+                    ? "border-amber-600/45 bg-amber-500/15 text-amber-900 dark:text-amber-200"
+                    : "border-amber-500/35 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
+                }`}
               >
                 <Ticket className="h-3.5 w-3.5" />
                 <span>Program Referral</span>
@@ -69,10 +103,12 @@ export default function Navbar({ isDark, onToggleTheme }) {
             {isStaff && (
               <Link
                 to="/admin"
-                className="inline-flex items-center gap-1.5 text-amber-700 transition hover:opacity-80 dark:text-amber-400"
+                className={navLinkClass(pathname.startsWith("/admin"))}
               >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>{isAdmin ? "Studio Admin" : "Studio Pengajar"}</span>
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+                <span className="text-amber-800 dark:text-amber-300">
+                  {isAdmin ? "Studio Admin" : "Studio Pengajar"}
+                </span>
               </Link>
             )}
           </nav>

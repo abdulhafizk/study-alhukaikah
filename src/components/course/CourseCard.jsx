@@ -26,11 +26,11 @@ export default function CourseCard({ course, isEnrolled = false }) {
   return (
     <Link
       to={`/kelas/${course.slug}`}
-      className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:-translate-y-0.5 hover:border-amber-600/60"
+      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition duration-200 hover:-translate-y-0.5 hover:border-amber-600/55 dark:hover:border-amber-400/50"
     >
       <div>
         {/* Cover / Banner Kartu */}
-        <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-stone-900 via-stone-800 to-amber-950">
+        <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[#191714]">
           {course.thumbnail_url ? (
             <img
               src={course.thumbnail_url}
@@ -41,18 +41,18 @@ export default function CourseCard({ course, isEnrolled = false }) {
             <div className="flex h-full flex-col justify-between p-5">
               {/* Baris Badge Atas agar tidak saling bertabrakan */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-sky-400/30 bg-sky-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
+                <span className="rounded-full border border-sky-400/30 bg-sky-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200">
                   {course.level || "Beginner"}
                 </span>
                 {course.is_private && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
                     <Lock className="h-2.5 w-2.5" />
                     <span>Privat</span>
                   </span>
                 )}
               </div>
 
-              <p className="font-editorial line-clamp-2 text-xl italic leading-snug text-stone-100">
+              <p className="font-display line-clamp-2 text-lg font-bold leading-snug tracking-tight text-stone-100">
                 {course.title}
               </p>
             </div>
@@ -61,11 +61,11 @@ export default function CourseCard({ course, isEnrolled = false }) {
           {/* Badge jika memakai thumbnail gambar */}
           {course.thumbnail_url && (
             <div className="absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-stone-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300 backdrop-blur-md">
+              <span className="rounded-full bg-stone-950/85 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200 backdrop-blur-md">
                 {course.level || "Beginner"}
               </span>
               {course.is_private && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/85 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 backdrop-blur-md">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/85 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 backdrop-blur-md">
                   <Lock className="h-2.5 w-2.5" />
                   <span>Privat</span>
                 </span>
@@ -74,7 +74,7 @@ export default function CourseCard({ course, isEnrolled = false }) {
           )}
 
           {isEnrolled && (
-            <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
+            <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
               <CheckCircle2 className="h-3 w-3" />
               <span>Terdaftar</span>
             </span>
@@ -83,14 +83,14 @@ export default function CourseCard({ course, isEnrolled = false }) {
 
         {/* Konten Teks Kartu */}
         <div className="p-5">
-          <h3 className="line-clamp-2 text-base font-bold leading-snug text-amber-800 transition group-hover:text-amber-600 dark:text-amber-300 dark:group-hover:text-amber-200">
+          <h3 className="line-clamp-2 text-base font-bold leading-snug tracking-tight text-amber-800 transition group-hover:text-amber-700 dark:text-amber-300 dark:group-hover:text-amber-200">
             {course.title}
           </h3>
 
           {/* Info Teacher / Pengajar */}
           {course.teacher?.full_name && (
             <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-              <GraduationCap className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <GraduationCap className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
               <span className="truncate">
                 Pengajar:{" "}
                 <strong className="font-semibold text-[var(--text-primary)]">
@@ -106,7 +106,7 @@ export default function CourseCard({ course, isEnrolled = false }) {
           </p>
 
           {/* Harga */}
-          <div className="mt-4 flex items-baseline gap-2">
+          <div className="mt-4 flex items-baseline gap-2 tabular-nums">
             <span className="text-sm font-extrabold text-[var(--text-primary)]">
               {isPaidCourse ? formatRupiah(effectivePrice) : "Gratis"}
             </span>
@@ -121,7 +121,7 @@ export default function CourseCard({ course, isEnrolled = false }) {
 
       {/* Footer Kartu */}
       <div className="flex items-center justify-between border-t border-[var(--border-hairline)] px-5 py-3.5 text-xs">
-        <div className="flex items-center gap-3 text-[var(--text-secondary)]">
+        <div className="flex items-center gap-3 tabular-nums text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1">
             <Layers className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             <span>{totalChapters} Bab</span>
