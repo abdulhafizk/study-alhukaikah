@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import rehypeHighlight from "rehype-highlight";
 import {
   ArrowLeft,
   Settings,
@@ -10,14 +8,18 @@ import {
   BookOpen,
   Layers,
   Save,
-  FileCode2,
+  FileText,
   HelpCircle,
   Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ClipboardCheck,
+  CheckCircle2,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { formatRupiah } from "../../utils/billing";
 import RichTextEditor from "./RichTextEditor";
-import MarkdownRenderer from "../MarkdownRenderer";
+import ConfirmDialog from "../ui/ConfirmDialog";
 
 function slugify(text) {
   return text
@@ -37,6 +39,10 @@ export default function CourseWorkspace({
   onRefreshCourses,
   flash,
 }) {
+  // Layout & Sub-tab
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [editorTab, setEditorTab] = useState("content"); // "content" | "quiz" | "settings"
+
   // Form Bab Baru
   const [chapterTitle, setChapterTitle] = useState("");
 
@@ -49,7 +55,8 @@ export default function CourseWorkspace({
   const [lessonPreview, setLessonPreview] = useState(false);
   const [lessonHasTask, setLessonHasTask] = useState(false);
   const [lessonTaskInstruction, setLessonTaskInstruction] = useState("");
-  const [showMdPreview, setShowMdPreview] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const [savingLesson, setSavingLesson] = useState(false);
 
   // State Kuis Modul
   const [quizzes, setQuizzes] = useState([]);
@@ -57,6 +64,10 @@ export default function CourseWorkspace({
   const [quizOptions, setQuizOptions] = useState(["", "", "", ""]);
   const [quizCorrectIndex, setQuizCorrectIndex] = useState(0);
   const [quizExplanation, setQuizExplanation] = useState("");
+
+  // State ConfirmDialog Kustom
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   useEffect(() => {
     if (course?.chapters?.length > 0 && !targetChapterId) {
@@ -94,6 +105,8 @@ export default function CourseWorkspace({
     setQuizOptions(["", "", "", ""]);
     setQuizCorrectIndex(0);
     setQuizExplanation("");
+    setEditorTab("content");
+    setIsDirty(false);
   };
 
   // --- HANDLER BAB ---
@@ -113,40 +126,29 @@ export default function CourseWorkspace({
       .single();
 
     if (error) {
-      alert("Gagal menambah bab: " + error.message);
+      flash?.("Gagal menambah bab: " + error.message, "error");
       return;
     }
 
     setChapterTitle("");
     setTargetChapterId(data.id);
     await onRefreshCourses();
-    flash("Bab baru ditambahkan.");
+    flash?.("Bab baru ditambahkan.");
   };
 
-  const handleDeleteChapter = async (chapter) => {
-    if (
-      !confirm(
-        `Hapus "${chapter.title}" beserta seluruh modul di dalamnya?`
-      )
-    )
-      return;
-
-    const { error } = await supabase
-      .from("chapters")
-      .delete()
-      .eq("id", chapter.id);
-
-    if (!error) {
-      if (targetChapterId === chapter.id) {
-        resetLessonForm("");
-      }
-      await onRefreshCourses();
-      flash("Bab berhasil dihapus.");
-    }
+  const handleDeleteChapter = (chapter) => {
+    setConfirmState({
+      type: "delete-chapter",
+      chapter,
+      title: `Hapus Bab "${chapter.title}"?`,
+      description:
+        "Seluruh modul materi dan kuis di dalam bab ini akan ikut terhapus permanen.",
+      confirmLabel: "Ya, Hapus Bab",
+    });
   };
 
   // --- HANDLER MODUL ---
-  const handleEditLesson = async (chapterId, lesson) => {
+  const applySelectLesson = async (chapterId, lesson) => {
     setTargetChapterId(chapterId);
     setEditingLessonId(lesson.id);
     setLessonTitle(lesson.title);
@@ -155,13 +157,33 @@ export default function CourseWorkspace({
     setLessonPreview(Boolean(lesson.is_free_preview));
     setLessonHasTask(Boolean(lesson.has_task));
     setLessonTaskInstruction(lesson.task_instruction || "");
+    setIsDirty(false);
     await fetchLessonQuizzes(lesson.id);
   };
 
-  const handleSaveLesson = async (e) => {
-    e.preventDefault();
-    if (!targetChapterId || !lessonTitle.trim()) return;
+  const handleEditLesson = (chapterId, lesson) => {
+    if (isDirty && editingLessonId !== lesson.id) {
+      setConfirmState({
+        type: "switch-lesson",
+        chapterId,
+        lesson,
+        title: "Ada Perubahan Belum Disimpan",
+        description:
+          "Perubahan pada modul saat ini belum disimpan. Yakin ingin pindah ke modul lain?",
+        confirmLabel: "Ya, Abaikan & Pindah",
+      });
+      return;
+    }
+    applySelectLesson(chapterId, lesson);
+  };
 
+  const saveCurrentLesson = useCallback(async () => {
+    if (!targetChapterId || !lessonTitle.trim()) {
+      flash?.("Judul modul wajib diisi sebelum menyimpan.", "error");
+      return;
+    }
+
+    setSavingLesson(true);
     const chapterObj = course?.chapters?.find(
       (ch) => ch.id === targetChapterId
     );
@@ -181,11 +203,13 @@ export default function CourseWorkspace({
         .from("lessons")
         .update(payload)
         .eq("id", editingLessonId);
+      setSavingLesson(false);
       if (error) {
-        alert("Gagal memperbarui modul: " + error.message);
+        flash?.("Gagal memperbarui modul: " + error.message, "error");
         return;
       }
-      flash("Perubahan modul disimpan.");
+      setIsDirty(false);
+      flash?.("Perubahan modul berhasil disimpan.");
     } else {
       const nextOrder = chapterObj?.lessons?.length || 0;
       const { data, error } = await supabase
@@ -193,27 +217,111 @@ export default function CourseWorkspace({
         .insert({ ...payload, order_index: nextOrder })
         .select()
         .single();
+      setSavingLesson(false);
       if (error) {
-        alert("Gagal menyimpan modul baru: " + error.message);
+        flash?.("Gagal menyimpan modul baru: " + error.message, "error");
         return;
       }
       setEditingLessonId(data.id);
+      setIsDirty(false);
       await fetchLessonQuizzes(data.id);
-      flash(
-        "Modul materi baru disimpan. Kamu sekarang bisa menambahkan soal kuis di bawah."
-      );
+      flash?.("Modul materi baru disimpan. Sekarang kamu bisa menambah kuis.");
     }
 
     await onRefreshCourses();
+  }, [
+    targetChapterId,
+    lessonTitle,
+    course?.chapters,
+    lessonVideo,
+    lessonContent,
+    lessonPreview,
+    lessonHasTask,
+    lessonTaskInstruction,
+    editingLessonId,
+    flash,
+    fetchLessonQuizzes,
+    onRefreshCourses,
+  ]);
+
+  // Shortcut Keyboard Ctrl+S / Cmd+S
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveCurrentLesson();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [saveCurrentLesson]);
+
+  const handleSaveLesson = async (e) => {
+    e.preventDefault();
+    await saveCurrentLesson();
   };
 
-  const handleDeleteLesson = async (lessonId) => {
-    if (!confirm("Hapus modul materi ini?")) return;
-    const { error } = await supabase.from("lessons").delete().eq("id", lessonId);
-    if (!error) {
-      if (editingLessonId === lessonId) resetLessonForm();
+  const handleDeleteLesson = (lesson) => {
+    setConfirmState({
+      type: "delete-lesson",
+      lesson,
+      title: `Hapus Modul "${lesson.title}"?`,
+      description: "Materi dan kuis dalam modul ini akan dihapus permanen.",
+      confirmLabel: "Ya, Hapus Modul",
+    });
+  };
+
+  const handleExecuteConfirm = async () => {
+    if (!confirmState) return;
+
+    if (confirmState.type === "switch-lesson") {
+      const { chapterId, lesson } = confirmState;
+      setConfirmState(null);
+      await applySelectLesson(chapterId, lesson);
+      return;
+    }
+
+    setConfirmLoading(true);
+
+    if (confirmState.type === "delete-chapter") {
+      const { chapter } = confirmState;
+      const { error } = await supabase
+        .from("chapters")
+        .delete()
+        .eq("id", chapter.id);
+
+      setConfirmLoading(false);
+      setConfirmState(null);
+
+      if (error) {
+        flash?.("Gagal menghapus bab: " + error.message, "error");
+        return;
+      }
+      if (targetChapterId === chapter.id) {
+        resetLessonForm("");
+      }
       await onRefreshCourses();
-      flash("Modul dihapus.");
+      flash?.("Bab berhasil dihapus.");
+      return;
+    }
+
+    if (confirmState.type === "delete-lesson") {
+      const { lesson } = confirmState;
+      const { error } = await supabase
+        .from("lessons")
+        .delete()
+        .eq("id", lesson.id);
+
+      setConfirmLoading(false);
+      setConfirmState(null);
+
+      if (error) {
+        flash?.("Gagal menghapus modul: " + error.message, "error");
+        return;
+      }
+      if (editingLessonId === lesson.id) resetLessonForm();
+      await onRefreshCourses();
+      flash?.("Modul dihapus.");
     }
   };
 
@@ -224,7 +332,7 @@ export default function CourseWorkspace({
 
     const cleanedOptions = quizOptions.map((o) => o.trim()).filter(Boolean);
     if (cleanedOptions.length < 2) {
-      alert("Isi minimal 2 pilihan jawaban.");
+      flash?.("Isi minimal 2 pilihan jawaban.", "error");
       return;
     }
 
@@ -238,7 +346,7 @@ export default function CourseWorkspace({
     });
 
     if (error) {
-      alert("Gagal menambah soal kuis: " + error.message);
+      flash?.("Gagal menambah soal kuis: " + error.message, "error");
       return;
     }
 
@@ -247,7 +355,7 @@ export default function CourseWorkspace({
     setQuizCorrectIndex(0);
     setQuizExplanation("");
     await fetchLessonQuizzes(editingLessonId);
-    flash("Soal kuis berhasil ditambahkan ke modul.");
+    flash?.("Soal kuis berhasil ditambahkan ke modul.");
   };
 
   const handleDeleteQuiz = async (quizId) => {
@@ -258,236 +366,321 @@ export default function CourseWorkspace({
 
     if (!error) {
       await fetchLessonQuizzes(editingLessonId);
-      flash("Soal kuis dihapus.");
+      flash?.("Soal kuis dihapus.");
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* HEADER WORKSPACE KELAS */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+    <div className="space-y-5">
+      {/* HEADER WORKSPACE KELAS YANG RINGKAS & RAPI */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-600"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold transition hover:border-amber-500"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Semua Kelas</span>
+            <span>Kembali</span>
           </button>
 
-          <div>
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            title={
+              sidebarCollapsed
+                ? "Tampilkan Panel Bab"
+                : "Mode Fokus (Sembunyikan Panel Bab)"
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold transition hover:border-amber-500"
+          >
+            {sidebarCollapsed ? (
+              <>
+                <PanelLeftOpen className="h-3.5 w-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Daftar Bab</span>
+              </>
+            ) : (
+              <>
+                <PanelLeftClose className="h-3.5 w-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Mode Fokus</span>
+              </>
+            )}
+          </button>
+
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold sm:text-lg">{course.title}</h2>
+              <h2 className="truncate text-sm font-extrabold sm:text-base">
+                {course.title}
+              </h2>
               {course.is_private && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
                   <Lock className="h-2.5 w-2.5" />
-                  <span>Privat: {course.invite_code}</span>
+                  <span>{course.invite_code}</span>
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+            <p className="text-[11px] text-[var(--text-secondary)]">
               {course.level} · {course.chapters?.length || 0} Bab ·{" "}
               {course.is_paid
                 ? formatRupiah(course.discount_price || course.price)
-                : "Gratis"}{" "}
-              · {course.is_published ? "Live" : "Draft"}
+                : "Gratis"}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => onViewStudents(course.id)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold hover:border-amber-600"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold hover:border-amber-500"
           >
-            <Users className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+            <Users className="h-3.5 w-3.5 text-amber-400" />
             <span>Peserta ({studentCount})</span>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenSettings(course)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-semibold text-white dark:bg-amber-400 dark:text-stone-950"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold hover:border-amber-500"
           >
             <Settings className="h-3.5 w-3.5" />
-            <span>Pengaturan Kelas</span>
+            <span>Pengaturan</span>
           </button>
         </div>
       </div>
 
-      {/* GRID UTAMA: KIRI = BAB & MODUL | KANAN = EDITOR MATERI & KUIS */}
-      <div className="grid items-start gap-8 lg:grid-cols-12">
-        {/* KOLOM KIRI: STRUKTUR BAB & DAFTAR MODUL */}
-        <aside className="space-y-4 lg:sticky lg:top-32 lg:col-span-4">
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em]">
-              Struktur Bab ({course.chapters?.length || 0})
-            </h3>
+      {/* GRID WORKSPACE */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* KOLOM KIRI: STRUKTUR BAB (BISA DISEMBUNYIKAN UNTUK MODE FOKUS) */}
+        {!sidebarCollapsed && (
+          <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-4">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+              <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+                Struktur Bab ({course.chapters?.length || 0})
+              </h3>
 
-            {/* Form Tambah Bab */}
-            <form onSubmit={handleCreateChapter} className="mt-3 flex gap-2">
-              <input
-                type="text"
-                required
-                value={chapterTitle}
-                onChange={(e) => setChapterTitle(e.target.value)}
-                placeholder="Judul Bab Baru..."
-                className="min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs focus:border-amber-600 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-amber-700 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span>+ Bab</span>
-              </button>
-            </form>
+              <form onSubmit={handleCreateChapter} className="mt-3 flex gap-2">
+                <input
+                  type="text"
+                  required
+                  value={chapterTitle}
+                  onChange={(e) => setChapterTitle(e.target.value)}
+                  placeholder="Judul Bab Baru..."
+                  className="min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs focus:border-amber-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>+ Bab</span>
+                </button>
+              </form>
 
-            {/* Daftar Bab & Modul */}
-            <div className="mt-4 max-h-[65vh] space-y-3 overflow-y-auto pr-1">
-              {course.chapters?.length === 0 ? (
-                <p className="py-4 text-center text-xs text-[var(--text-secondary)]">
-                  Belum ada bab. Tambahkan bab pertama di atas.
-                </p>
-              ) : (
-                course.chapters.map((ch, idx) => (
-                  <div
-                    key={ch.id}
-                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-3.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-bold leading-snug">
-                        {String(idx + 1).padStart(2, "0")}. {ch.title}
-                      </p>
+              <div className="mt-4 max-h-[68vh] space-y-3 overflow-y-auto pr-1">
+                {course.chapters?.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-[var(--text-secondary)]">
+                    Belum ada bab. Tambahkan bab pertama di atas.
+                  </p>
+                ) : (
+                  course.chapters.map((ch, idx) => (
+                    <div
+                      key={ch.id}
+                      className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-bold leading-snug">
+                          {String(idx + 1).padStart(2, "0")}. {ch.title}
+                        </p>
 
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => resetLessonForm(ch.id)}
-                          title="Tambah modul di bab ini"
-                          className="cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-semibold hover:border-amber-600"
-                        >
-                          + Modul
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteChapter(ch)}
-                          title="Hapus Bab"
-                          className="cursor-pointer rounded-lg p-1 text-[var(--text-secondary)] hover:text-red-600"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => resetLessonForm(ch.id)}
+                            title="Tambah modul di bab ini"
+                            className="cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-semibold hover:border-amber-500"
+                          >
+                            + Modul
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteChapter(ch)}
+                            title="Hapus Bab"
+                            className="cursor-pointer rounded-lg p-1 text-[var(--text-secondary)] hover:text-red-500"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
+
+                      {ch.lessons?.length > 0 ? (
+                        <ul className="mt-2.5 space-y-1.5">
+                          {ch.lessons.map((les) => {
+                            const isEditing = editingLessonId === les.id;
+                            return (
+                              <li
+                                key={les.id}
+                                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition ${
+                                  isEditing
+                                    ? "border-amber-500 bg-amber-500/15"
+                                    : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-amber-500/40"
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditLesson(ch.id, les)}
+                                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left font-medium"
+                                >
+                                  <BookOpen className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                                  <span className="truncate">{les.title}</span>
+                                  {les.is_free_preview && (
+                                    <span className="shrink-0 rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-sky-300">
+                                      Preview
+                                    </span>
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteLesson(les)}
+                                  className="ml-1 shrink-0 cursor-pointer text-[var(--text-secondary)] hover:text-red-500"
+                                  title="Hapus Modul"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
+                          Belum ada modul.
+                        </p>
+                      )}
                     </div>
-
-                    {ch.lessons?.length > 0 ? (
-                      <ul className="mt-2.5 space-y-1.5">
-                        {ch.lessons.map((les) => {
-                          const isEditing = editingLessonId === les.id;
-                          return (
-                            <li
-                              key={les.id}
-                              className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs transition ${
-                                isEditing
-                                  ? "border-amber-600 bg-amber-500/15"
-                                  : "border-[var(--border-hairline)] bg-[var(--bg-surface)]"
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => handleEditLesson(ch.id, les)}
-                                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left font-medium hover:text-amber-700 dark:hover:text-amber-400"
-                              >
-                                <BookOpen className="h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
-                                <span className="truncate">{les.title}</span>
-                                {les.is_free_preview && (
-                                  <span className="shrink-0 rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-sky-700 dark:text-sky-300">
-                                    Preview
-                                  </span>
-                                )}
-                                {les.has_task && (
-                                  <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300">
-                                    Tugas
-                                  </span>
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteLesson(les.id)}
-                                className="ml-1 shrink-0 cursor-pointer text-[var(--text-secondary)] hover:text-red-600"
-                                title="Hapus Modul"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : (
-                      <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
-                        Belum ada modul.
-                      </p>
-                    )}
-                  </div>
-                ))
-              )}
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        </aside>
+          </aside>
+        )}
 
-        {/* KOLOM KANAN: EDITOR MODUL MATERI & KUIS */}
-        <div className="space-y-6 lg:col-span-8">
+        {/* KOLOM KANAN: STUDIO EDITOR MATERI */}
+        <div
+          className={
+            sidebarCollapsed ? "lg:col-span-12" : "space-y-6 lg:col-span-8"
+          }
+        >
           {course.chapters?.length === 0 ? (
             <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center text-xs text-[var(--text-secondary)]">
               Buat minimal satu bab di panel sebelah kiri sebelum menulis modul
               materi.
             </div>
           ) : (
-            <>
-              <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
-                  <div className="flex items-center gap-2">
-                    <FileCode2 className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-                    <h3 className="text-xs font-bold uppercase tracking-[0.18em]">
-                      {editingLessonId
-                        ? "Edit Modul Materi"
-                        : "Tulis Modul Materi Baru"}
-                    </h3>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {editingLessonId && (
-                      <button
-                        type="button"
-                        onClick={() => resetLessonForm()}
-                        className="cursor-pointer rounded-full border border-[var(--border-hairline)] px-3 py-1 text-[11px] font-semibold"
-                      >
-                        + Modul Baru
-                      </button>
-                    )}
+            <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+              {/* BAR ATAS STUDIO: JUDUL STATUS + SUB-TAB + TOMBOL SIMPAN */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Sub-Tab Navigasi Cepat */}
+                  <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
                     <button
                       type="button"
-                      onClick={() => setShowMdPreview((p) => !p)}
-                      className="cursor-pointer rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-1 text-[11px] font-semibold"
+                      onClick={() => setEditorTab("content")}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
+                        editorTab === "content"
+                          ? "bg-amber-600 text-white dark:bg-amber-400 dark:text-stone-950"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
                     >
-                      {showMdPreview ? "Mode Tulis" : "Pratinjau Markdown"}
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>Konten Materi</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditorTab("quiz")}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
+                        editorTab === "quiz"
+                          ? "bg-amber-600 text-white dark:bg-amber-400 dark:text-stone-950"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" />
+                      <span>Kuis ({quizzes.length})</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditorTab("settings")}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition ${
+                        editorTab === "settings"
+                          ? "bg-amber-600 text-white dark:bg-amber-400 dark:text-stone-950"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <ClipboardCheck className="h-3.5 w-3.5" />
+                      <span>Tugas & Video</span>
                     </button>
                   </div>
+
+                  {isDirty ? (
+                    <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-400">
+                      ● Perubahan belum disimpan
+                    </span>
+                  ) : (
+                    editingLessonId && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Tersimpan</span>
+                      </span>
+                    )
+                  )}
                 </div>
 
+                <div className="flex items-center gap-2">
+                  {editingLessonId && (
+                    <button
+                      type="button"
+                      onClick={() => resetLessonForm()}
+                      className="cursor-pointer rounded-xl border border-[var(--border-hairline)] px-3 py-2 text-xs font-semibold hover:border-amber-500"
+                    >
+                      + Modul Baru
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={savingLesson}
+                    onClick={saveCurrentLesson}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.3)] transition hover:bg-amber-500 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>
+                      {savingLesson
+                        ? "Menyimpan..."
+                        : editingLessonId
+                          ? "Simpan Modul"
+                          : "Simpan Modul Baru"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* SUB-TAB 1: KONTEN MATERI */}
+              {editorTab === "content" && (
                 <form onSubmit={handleSaveLesson} className="mt-5 space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold">
-                        Pilih Bab
+                  <div className="grid gap-3 sm:grid-cols-12">
+                    <div className="sm:col-span-4">
+                      <label className="mb-1 block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        Bab Modul
                       </label>
                       <select
                         value={targetChapterId}
-                        onChange={(e) => setTargetChapterId(e.target.value)}
-                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs focus:border-amber-600 focus:outline-none"
+                        onChange={(e) => {
+                          setTargetChapterId(e.target.value);
+                          setIsDirty(true);
+                        }}
+                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
                       >
                         {course.chapters.map((ch) => (
                           <option key={ch.id} value={ch.id}>
@@ -497,204 +690,225 @@ export default function CourseWorkspace({
                       </select>
                     </div>
 
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold">
-                        Judul Modul
+                    <div className="sm:col-span-8">
+                      <label className="mb-1 block text-[11px] font-semibold text-[var(--text-secondary)]">
+                        Judul Modul *
                       </label>
                       <input
                         type="text"
                         required
                         value={lessonTitle}
-                        onChange={(e) => setLessonTitle(e.target.value)}
+                        onChange={(e) => {
+                          setLessonTitle(e.target.value);
+                          setIsDirty(true);
+                        }}
                         placeholder="Mis. Pengenalan Tag Semantik HTML5"
-                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs focus:border-amber-600 focus:outline-none"
+                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm font-bold focus:border-amber-500 focus:outline-none"
                       />
                     </div>
                   </div>
 
+                  <RichTextEditor
+                    value={lessonContent}
+                    onChange={(val) => {
+                      setLessonContent(val);
+                      setIsDirty(true);
+                    }}
+                    flash={flash}
+                  />
+                </form>
+              )}
+
+              {/* SUB-TAB 2: KUIS PILIHAN GANDA */}
+              {editorTab === "quiz" && (
+                <div className="mt-5 space-y-5">
+                  {!editingLessonId ? (
+                    <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-8 text-center text-xs text-[var(--text-secondary)]">
+                      Simpan modul materi terlebih dahulu sebelum menambahkan
+                      soal kuis pilihan ganda.
+                    </div>
+                  ) : (
+                    <>
+                      {quizzes.length > 0 && (
+                        <ul className="space-y-2.5">
+                          {quizzes.map((q, idx) => (
+                            <li
+                              key={q.id}
+                              className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-xs"
+                            >
+                              <div>
+                                <p className="font-bold">
+                                  {idx + 1}. {q.question}
+                                </p>
+                                <p className="mt-1 text-[11px] text-emerald-400">
+                                  Jawaban benar:{" "}
+                                  {Array.isArray(q.options)
+                                    ? q.options[q.correct_index]
+                                    : "-"}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteQuiz(q.id)}
+                                className="cursor-pointer text-[var(--text-secondary)] hover:text-red-500"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <form
+                        onSubmit={handleAddQuiz}
+                        className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
+                      >
+                        <p className="text-xs font-bold">
+                          Tambah Soal Evaluasi Baru
+                        </p>
+                        <input
+                          type="text"
+                          required
+                          value={quizQuestion}
+                          onChange={(e) => setQuizQuestion(e.target.value)}
+                          placeholder="Tulis pertanyaan evaluasi..."
+                          className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
+                        />
+
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {quizOptions.map((opt, idx) => (
+                            <div key={idx} className="flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name="correctOption"
+                                checked={quizCorrectIndex === idx}
+                                onChange={() => setQuizCorrectIndex(idx)}
+                                title="Tandai sebagai jawaban benar"
+                              />
+                              <input
+                                type="text"
+                                required={idx < 2}
+                                value={opt}
+                                onChange={(e) => {
+                                  const next = [...quizOptions];
+                                  next[idx] = e.target.value;
+                                  setQuizOptions(next);
+                                }}
+                                placeholder={`Pilihan ${String.fromCharCode(65 + idx)}`}
+                                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs focus:border-amber-500 focus:outline-none"
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <input
+                          type="text"
+                          value={quizExplanation}
+                          onChange={(e) => setQuizExplanation(e.target.value)}
+                          placeholder="Pembahasan singkat jawaban (opsional)"
+                          className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs focus:border-amber-500 focus:outline-none"
+                        />
+
+                        <button
+                          type="submit"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white dark:bg-amber-400 dark:text-stone-950"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Tambah Soal Kuis</span>
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* SUB-TAB 3: VIDEO UTAMA, PREVIEW & TUGAS PRAKTIK */}
+              {editorTab === "settings" && (
+                <div className="mt-5 space-y-4 text-xs">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold">
-                      Link Video YouTube (Opsional)
+                    <label className="mb-1.5 block font-semibold">
+                      Link Video Utama YouTube (Opsional)
                     </label>
                     <input
                       type="url"
                       value={lessonVideo}
-                      onChange={(e) => setLessonVideo(e.target.value)}
+                      onChange={(e) => {
+                        setLessonVideo(e.target.value);
+                        setIsDirty(true);
+                      }}
                       placeholder="https://www.youtube.com/watch?v=..."
-                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs focus:border-amber-600 focus:outline-none"
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
                     />
                   </div>
 
+                  <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                     <div>
-                      <label className="mb-1.5 block text-[11px] font-semibold">
-                        Isi Materi
-                      </label>
-                      {showMdPreview ? (
-                        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
-                          <MarkdownRenderer
-                            content={
-                              cleanMarkdownIndentation(lessonContent) ||
-                              "*Belum ada konten materi.*"
-                            }
-                          />
-                        </div>
-                      ) : (
-                        <RichTextEditor
-                          value={lessonContent}
-                          onChange={setLessonContent}
-                        />
-                      )}
+                      <p className="font-bold">Gratis Pratinjau (Free Preview)</p>
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        Calon peserta dapat membaca modul ini sebelum mendaftar
+                        kelas.
+                      </p>
                     </div>
+                    <input
+                      type="checkbox"
+                      checked={lessonPreview}
+                      onChange={(e) => {
+                        setLessonPreview(e.target.checked);
+                        setIsDirty(true);
+                      }}
+                    />
+                  </label>
 
-                  <div className="flex flex-wrap items-center gap-6 text-xs">
-                    <label className="inline-flex cursor-pointer items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={lessonPreview}
-                        onChange={(e) => setLessonPreview(e.target.checked)}
-                      />
-                      <span>Gratis Pratinjau (Bisa dibaca sebelum daftar)</span>
-                    </label>
-
-                    <label className="inline-flex cursor-pointer items-center gap-2">
+                  <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                    <label className="flex cursor-pointer items-center justify-between">
+                      <div>
+                        <p className="font-bold">
+                          Sertakan Tugas Pengumpulan Link Repo / Demo
+                        </p>
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          Peserta diminta mengirimkan link GitHub atau demo
+                          proyek untuk direview guru.
+                        </p>
+                      </div>
                       <input
                         type="checkbox"
                         checked={lessonHasTask}
-                        onChange={(e) => setLessonHasTask(e.target.checked)}
+                        onChange={(e) => {
+                          setLessonHasTask(e.target.checked);
+                          setIsDirty(true);
+                        }}
                       />
-                      <span>Sertakan Tugas Pengumpulan Link Repo/Demo</span>
                     </label>
-                  </div>
 
-                  {lessonHasTask && (
-                    <div>
-                      <label className="mb-1 block text-[11px] font-semibold">
-                        Instruksi Tugas Praktik
-                      </label>
+                    {lessonHasTask && (
                       <textarea
-                        rows={2}
+                        rows={3}
                         value={lessonTaskInstruction}
-                        onChange={(e) =>
-                          setLessonTaskInstruction(e.target.value)
-                        }
-                        placeholder="Contoh: Buat halaman landing sederhana lalu kumpulkan link repositori GitHub atau Vercel."
-                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs focus:border-amber-600 focus:outline-none"
+                        onChange={(e) => {
+                          setLessonTaskInstruction(e.target.value);
+                          setIsDirty(true);
+                        }}
+                        placeholder="Tuliskan instruksi lengkap tugas praktik di sini..."
+                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
                       />
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-400 dark:text-stone-950"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    <span>
-                      {editingLessonId
-                        ? "Simpan Perubahan Modul"
-                        : "Simpan Modul ke Bab"}
-                    </span>
-                  </button>
-                </form>
-              </section>
-
-              {/* KELOLA KUIS PILIHAN GANDA */}
-              {editingLessonId && (
-                <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-                  <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] pb-4">
-                    <HelpCircle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-                    <h3 className="text-xs font-bold uppercase tracking-[0.18em]">
-                      Kuis Pilihan Ganda Modul Ini ({quizzes.length} Soal)
-                    </h3>
+                    )}
                   </div>
-
-                  {quizzes.length > 0 && (
-                    <ul className="mt-4 space-y-2.5">
-                      {quizzes.map((q, idx) => (
-                        <li
-                          key={q.id}
-                          className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 text-xs"
-                        >
-                          <div>
-                            <p className="font-bold">
-                              {idx + 1}. {q.question}
-                            </p>
-                            <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-400">
-                              Jawaban benar:{" "}
-                              {Array.isArray(q.options)
-                                ? q.options[q.correct_index]
-                                : "-"}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteQuiz(q.id)}
-                            className="cursor-pointer text-[var(--text-secondary)] hover:text-red-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <form onSubmit={handleAddQuiz} className="mt-5 space-y-3">
-                    <input
-                      type="text"
-                      required
-                      value={quizQuestion}
-                      onChange={(e) => setQuizQuestion(e.target.value)}
-                      placeholder="Tulis pertanyaan evaluasi..."
-                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs focus:border-amber-600 focus:outline-none"
-                    />
-
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {quizOptions.map((opt, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
-                          <input
-                            type="radio"
-                            name="correctOption"
-                            checked={quizCorrectIndex === idx}
-                            onChange={() => setQuizCorrectIndex(idx)}
-                            title="Tandai sebagai jawaban benar"
-                          />
-                          <input
-                            type="text"
-                            required={idx < 2}
-                            value={opt}
-                            onChange={(e) => {
-                              const next = [...quizOptions];
-                              next[idx] = e.target.value;
-                              setQuizOptions(next);
-                            }}
-                            placeholder={`Pilihan ${String.fromCharCode(65 + idx)}`}
-                            className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs focus:border-amber-600 focus:outline-none"
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    <input
-                      type="text"
-                      value={quizExplanation}
-                      onChange={(e) => setQuizExplanation(e.target.value)}
-                      placeholder="Pembahasan singkat jawaban (opsional)"
-                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs focus:border-amber-600 focus:outline-none"
-                    />
-
-                    <button
-                      type="submit"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white dark:bg-amber-400 dark:text-stone-950"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Tambah Soal Kuis</span>
-                    </button>
-                  </form>
-                </section>
+                </div>
               )}
-            </>
+            </section>
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title}
+        description={confirmState?.description}
+        confirmLabel={confirmState?.confirmLabel}
+        loading={confirmLoading}
+        onConfirm={handleExecuteConfirm}
+        onCancel={() => !confirmLoading && setConfirmState(null)}
+      />
     </div>
   );
 }

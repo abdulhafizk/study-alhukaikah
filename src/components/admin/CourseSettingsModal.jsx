@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   GraduationCap,
 } from "lucide-react";
+import CoverImageUploader from "./CoverImageUploader";
 import { supabase } from "../../lib/supabase";
 
 function slugify(text) {
@@ -80,12 +81,12 @@ export default function CourseSettingsModal({
     if (!title.trim()) return;
 
     if (isPrivate && !inviteCode.trim()) {
-      alert("Isi kode undangan jika kelas diatur sebagai Privat.");
+      flash?.("Isi kode undangan jika kelas diatur sebagai Privat.", "error");
       return;
     }
 
     if (isPaid && (!price || Number(price) <= 0)) {
-      alert("Isi harga normal kelas jika kelas diatur sebagai Berbayar.");
+      flash?.("Isi harga normal kelas jika kelas diatur sebagai Berbayar.", "error");
       return;
     }
 
@@ -113,11 +114,11 @@ export default function CourseSettingsModal({
 
       setSaving(false);
       if (error) {
-        alert("Gagal menyimpan pengaturan kelas: " + error.message);
+        flash?.("Gagal menyimpan pengaturan kelas: " + error.message, "error");
         return;
       }
       await onSaved(course.id);
-      flash("Pengaturan kelas berhasil diperbarui.");
+      flash?.("Pengaturan kelas berhasil diperbarui.");
       onClose();
     } else {
       const slug = `${slugify(title)}-${Math.floor(100 + Math.random() * 900)}`;
@@ -129,11 +130,11 @@ export default function CourseSettingsModal({
 
       setSaving(false);
       if (error) {
-        alert("Gagal membuat kelas: " + error.message);
+        flash?.("Gagal membuat kelas: " + error.message, "error");
         return;
       }
       await onSaved(data.id);
-      flash("Kelas baru berhasil dibuat.");
+      flash?.("Kelas baru berhasil dibuat.");
       onClose();
     }
   };
@@ -144,10 +145,10 @@ export default function CourseSettingsModal({
       onClick={() => !saving && onClose()}
     >
       <div
-        className="animate-impeccable-modal w-full max-w-3xl rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl"
+        className="animate-impeccable-modal flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-6 py-4">
           <h3 className="text-lg font-bold tracking-tight">
             {course ? `Pengaturan: ${course.title}` : "Buat Kelas Baru"}
           </h3>
@@ -160,191 +161,195 @@ export default function CourseSettingsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 text-xs">
-          <div className="grid gap-5 md:grid-cols-2">
-            {/* KOLOM KIRI: INFORMASI DASAR */}
-            <div className="space-y-3">
-              <div>
-                <label className="mb-1 block font-semibold">Judul Kelas</label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Mis. React Modern dari Nol"
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-600 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-semibold">
-                  Deskripsi Singkat
-                </label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Jelaskan apa yang akan dipelajari peserta..."
-                  className="w-full resize-none rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 focus:border-amber-600 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col text-xs"
+        >
+          <div className="flex-1 overflow-y-auto px-6 py-5">
+            <div className="grid gap-5 md:grid-cols-2">
+              {/* KOLOM KIRI: INFORMASI DASAR & UPLOAD COVER */}
+              <div className="space-y-3.5">
                 <div>
-                  <label className="mb-1 block font-semibold">Tingkat</label>
-                  <select
-                    value={level}
-                    onChange={(e) => setLevel(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
-                  >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
-                  </select>
+                  <label className="mb-1 block font-semibold">Judul Kelas</label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Mis. React Modern dari Nol"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-600 focus:outline-none"
+                  />
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-semibold">Status</label>
-                  <select
-                    value={isPublished ? "live" : "draft"}
-                    onChange={(e) => setIsPublished(e.target.value === "live")}
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
-                  >
-                    <option value="live">Live (Katalog)</option>
-                    <option value="draft">Draft</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 flex items-center gap-1.5 font-semibold">
-                  <ImageIcon className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
-                  <span>URL Gambar Cover (Opsional)</span>
-                </label>
-                <input
-                  type="url"
-                  value={thumbnailUrl}
-                  onChange={(e) => setThumbnailUrl(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-600 focus:outline-none"
-                />
-              </div>
-
-              {isAdmin && (
-                <div>
-                  <label className="mb-1 flex items-center gap-1.5 font-semibold">
-                    <GraduationCap className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
-                    <span>Pengajar / Teacher Kelas</span>
+                  <label className="mb-1 block font-semibold">
+                    Deskripsi Singkat
                   </label>
-                  <select
-                    value={teacherId}
-                    onChange={(e) => setTeacherId(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
-                  >
-                    <option value="">-- Belum Ditentukan --</option>
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.full_name || t.username} ({t.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-
-            {/* KOLOM KANAN: HARGA & AKSES PRIVAT */}
-            <div className="flex flex-col justify-between space-y-3">
-              {/* Pengaturan Harga */}
-              <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4">
-                <label className="flex cursor-pointer items-center justify-between font-semibold">
-                  <span className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-                    <span>Kelas Berbayar (Premium)</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={isPaid}
-                    onChange={(e) => setIsPaid(e.target.checked)}
+                  <textarea
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Jelaskan apa yang akan dipelajari peserta..."
+                    className="w-full resize-none rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 focus:border-amber-600 focus:outline-none"
                   />
-                </label>
+                </div>
 
-                {isPaid ? (
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    <div>
-                      <label className="mb-1 block text-[11px] text-[var(--text-secondary)]">
-                        Harga Normal (Rp)
-                      </label>
-                      <input
-                        type="number"
-                        min={1000}
-                        required
-                        value={price}
-                        onChange={(e) => setPrice(e.target.value)}
-                        placeholder="100000"
-                        className="w-full rounded-xl border border-amber-500/40 bg-[var(--bg-canvas)] px-3 py-2 font-semibold focus:border-amber-600 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] text-[var(--text-secondary)]">
-                        Harga Promo (Opsional)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={discountPrice}
-                        onChange={(e) => setDiscountPrice(e.target.value)}
-                        placeholder="85000"
-                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 focus:border-amber-600 focus:outline-none"
-                      />
-                    </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block font-semibold">Tingkat</label>
+                    <select
+                      value={level}
+                      onChange={(e) => setLevel(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
+                    >
+                      <option value="Beginner">Beginner</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Advanced">Advanced</option>
+                    </select>
                   </div>
-                ) : (
-                  <p className="text-[11px] text-[var(--text-secondary)]">
-                    Aktifkan jika kelas ini memerlukan pembayaran/invoice sebelum
-                    peserta dapat mengakses materi.
-                  </p>
+
+                  <div>
+                    <label className="mb-1 block font-semibold">Status</label>
+                    <select
+                      value={isPublished ? "live" : "draft"}
+                      onChange={(e) => setIsPublished(e.target.value === "live")}
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
+                    >
+                      <option value="live">Live (Katalog)</option>
+                      <option value="draft">Draft</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* UPLOAD & CROP COVER KELAS */}
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 font-semibold">
+                    <ImageIcon className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+                    <span>Gambar Cover Kelas (Opsional)</span>
+                  </label>
+                  <CoverImageUploader
+                    value={thumbnailUrl}
+                    onChange={setThumbnailUrl}
+                    flash={flash}
+                  />
+                </div>
+
+                {isAdmin && (
+                  <div>
+                    <label className="mb-1 flex items-center gap-1.5 font-semibold">
+                      <GraduationCap className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+                      <span>Pengajar / Teacher Kelas</span>
+                    </label>
+                    <select
+                      value={teacherId}
+                      onChange={(e) => setTeacherId(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
+                    >
+                      <option value="">-- Belum Ditentukan --</option>
+                      {teachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.full_name || t.username} ({t.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 )}
               </div>
 
-              {/* Pengaturan Privat */}
-              <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4">
-                <label className="flex cursor-pointer items-center justify-between font-semibold">
-                  <span className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-                    <span>Mode Privat (Kode Undangan)</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={isPrivate}
-                    onChange={(e) => setIsPrivate(e.target.checked)}
-                  />
-                </label>
-
-                {isPrivate ? (
-                  <div className="pt-1">
-                    <label className="mb-1 block text-[11px] text-[var(--text-secondary)]">
-                      Kode Akses Undangan
-                    </label>
+              {/* KOLOM KANAN: HARGA & AKSES PRIVAT */}
+              <div className="flex flex-col justify-between space-y-3.5">
+                {/* Pengaturan Harga */}
+                <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4">
+                  <label className="flex cursor-pointer items-center justify-between font-semibold">
+                    <span className="flex items-center gap-2">
+                      <CreditCard className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                      <span>Kelas Berbayar (Premium)</span>
+                    </span>
                     <input
-                      type="text"
-                      required
-                      value={inviteCode}
-                      onChange={(e) => setInviteCode(e.target.value)}
-                      placeholder="Mis. BATCH-01"
-                      className="w-full rounded-xl border border-amber-500/40 bg-[var(--bg-canvas)] px-3.5 py-2 font-bold uppercase tracking-wider focus:border-amber-600 focus:outline-none"
+                      type="checkbox"
+                      checked={isPaid}
+                      onChange={(e) => setIsPaid(e.target.checked)}
                     />
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-[var(--text-secondary)]">
-                    Aktifkan jika hanya peserta yang memiliki kode undangan
-                    khusus yang boleh mendaftar.
-                  </p>
-                )}
+                  </label>
+
+                  {isPaid ? (
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="mb-1 block text-[11px] text-[var(--text-secondary)]">
+                          Harga Normal (Rp)
+                        </label>
+                        <input
+                          type="number"
+                          min={1000}
+                          required
+                          value={price}
+                          onChange={(e) => setPrice(e.target.value)}
+                          placeholder="100000"
+                          className="w-full rounded-xl border border-amber-500/40 bg-[var(--bg-canvas)] px-3 py-2 font-semibold focus:border-amber-600 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] text-[var(--text-secondary)]">
+                          Harga Promo (Opsional)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={discountPrice}
+                          onChange={(e) => setDiscountPrice(e.target.value)}
+                          placeholder="85000"
+                          className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 focus:border-amber-600 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      Aktifkan jika kelas ini memerlukan pembayaran/invoice sebelum
+                      peserta dapat mengakses materi.
+                    </p>
+                  )}
+                </div>
+
+                {/* Pengaturan Privat */}
+                <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4">
+                  <label className="flex cursor-pointer items-center justify-between font-semibold">
+                    <span className="flex items-center gap-2">
+                      <Lock className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                      <span>Mode Privat (Kode Undangan)</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={isPrivate}
+                      onChange={(e) => setIsPrivate(e.target.checked)}
+                    />
+                  </label>
+
+                  {isPrivate ? (
+                    <div className="pt-1">
+                      <label className="mb-1 block text-[11px] text-[var(--text-secondary)]">
+                        Kode Akses Undangan
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={inviteCode}
+                        onChange={(e) => setInviteCode(e.target.value)}
+                        placeholder="Mis. BATCH-01"
+                        className="w-full rounded-xl border border-amber-500/40 bg-[var(--bg-canvas)] px-3.5 py-2 font-bold uppercase tracking-wider focus:border-amber-600 focus:outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      Aktifkan jika hanya peserta yang memiliki kode undangan
+                      khusus yang boleh mendaftar.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-5 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)] pt-4">
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--border-hairline)] px-6 py-4">
             <button
               type="button"
               onClick={onClose}

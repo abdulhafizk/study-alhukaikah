@@ -13,6 +13,7 @@ import DeleteCourseModal from "../components/admin/DeleteCourseModal";
 export default function AdminStudioPage() {
   const { user, isAdmin, isTeacher, isStaff } = useAuth();
   const [activeTab, setActiveTab] = useState("curriculum");
+  const [billingSubTab, setBillingSubTab] = useState("orders");
   const [courses, setCourses] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [selectedCourseId, setSelectedCourseId] = useState(null);
@@ -115,7 +116,7 @@ export default function AdminStudioPage() {
     }
   }, [isAdmin, isTeacher, user?.id]);
 
-const fetchReferrals = useCallback(async () => {
+  const fetchReferrals = useCallback(async () => {
     if (!isStaff) return;
     const { data, error } = await supabase
       .from("referral_codes")
@@ -131,7 +132,7 @@ const fetchReferrals = useCallback(async () => {
           profiles ( id, full_name, username )
         ),
         referral_redemptions (
-          id, redeemed_at,
+          id, user_id, redeemed_at,
           profiles ( id, full_name, username )
         )
       `
@@ -221,7 +222,7 @@ const fetchReferrals = useCallback(async () => {
     setDeletingCourse(false);
 
     if (error) {
-      alert("Gagal menghapus kelas: " + error.message);
+      flash("Gagal menghapus kelas: " + error.message);
       return;
     }
 
@@ -255,7 +256,7 @@ const fetchReferrals = useCallback(async () => {
         isAdmin={isAdmin}
         counts={{
           courses: courses.length,
-          enrollments: enrollments.length,
+          enrollments: new Set(enrollments.map((e) => e.user_id)).size,
           referrals: referrals.length,
           coupons: coupons.length,
           orders: orders.length,
@@ -308,28 +309,56 @@ const fetchReferrals = useCallback(async () => {
             courses={courses}
             teachers={teachers}
             referrals={referrals}
-            onRefresh={fetchReferrals}
+            onRefresh={() => Promise.all([fetchReferrals(), fetchEnrollments()])}
             flash={flash}
           />
         )}
 
-        {activeTab === "coupons" && isAdmin && (
-          <CouponsTab
-            courses={courses}
-            coupons={coupons}
-            onRefreshCoupons={fetchCoupons}
-            flash={flash}
-          />
-        )}
+        {activeTab === "billing" && isAdmin && (
+          <div className="space-y-6">
+            {/* Switcher Sub-Tab Transaksi & Kupon Diskon */}
+            <div className="inline-flex rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 dark:border-white/10 dark:bg-[#111216]">
+              <button
+                type="button"
+                onClick={() => setBillingSubTab("orders")}
+                className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition ${
+                  billingSubTab === "orders"
+                    ? "bg-amber-600 text-white dark:bg-amber-400 dark:text-stone-950"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Transaksi Masuk ({orders.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingSubTab("coupons")}
+                className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition ${
+                  billingSubTab === "coupons"
+                    ? "bg-amber-600 text-white dark:bg-amber-400 dark:text-stone-950"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Kupon Diskon ({coupons.length})
+              </button>
+            </div>
 
-        {activeTab === "orders" && isAdmin && (
-          <OrdersTab
-            orders={orders}
-            onOrderUpdated={() =>
-              Promise.all([fetchOrders(), fetchCoupons(), fetchEnrollments()])
-            }
-            flash={flash}
-          />
+            {billingSubTab === "orders" ? (
+              <OrdersTab
+                orders={orders}
+                onOrderUpdated={() =>
+                  Promise.all([fetchOrders(), fetchCoupons(), fetchEnrollments()])
+                }
+                flash={flash}
+              />
+            ) : (
+              <CouponsTab
+                courses={courses}
+                coupons={coupons}
+                onRefreshCoupons={fetchCoupons}
+                flash={flash}
+              />
+            )}
+          </div>
         )}
 
         {activeTab === "submissions" && (
