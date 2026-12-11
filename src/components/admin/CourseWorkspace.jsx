@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   Settings,
@@ -15,6 +16,7 @@ import {
   PanelLeftOpen,
   ClipboardCheck,
   CheckCircle2,
+  Check,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { formatRupiah } from "../../utils/billing";
@@ -28,6 +30,39 @@ function slugify(text) {
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
+}
+
+// Helper mengambil koordinat layar persis di posisi kursor ketik (caret)
+function getCaretScreenCoordinates(fallbackPos) {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0) {
+    const range = sel.getRangeAt(0).cloneRange();
+    range.collapse(true);
+    const rects = range.getClientRects();
+    if (rects.length > 0) {
+      const rect = rects[0];
+      if (rect.left > 0 || rect.top > 0) {
+        return {
+          x: Math.min(window.innerWidth - 90, Math.max(90, rect.left + 16)),
+          y: Math.max(24, rect.top - 34),
+        };
+      }
+    }
+  }
+
+  // Fallback jika fokus berada di <input> / <textarea> biasa atau mouse terakhir
+  const activeEl = document.activeElement;
+  if (activeEl && activeEl !== document.body) {
+    const rect = activeEl.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      return {
+        x: Math.min(window.innerWidth - 90, Math.max(90, rect.left + 80)),
+        y: Math.max(24, rect.top - 16),
+      };
+    }
+  }
+
+  return fallbackPos || { x: window.innerWidth / 2, y: 120 };
 }
 
 export default function CourseWorkspace({
@@ -58,6 +93,10 @@ export default function CourseWorkspace({
   const [isDirty, setIsDirty] = useState(false);
   const [savingLesson, setSavingLesson] = useState(false);
 
+  // Floating Pill "Sudah di-save" tepat di sebelah kursor
+  const [cursorToast, setCursorToast] = useState(null); // { id, x, y, text }
+  const lastMousePos = useRef({ x: 400, y: 260 });
+
   // State Kuis Modul
   const [quizzes, setQuizzes] = useState([]);
   const [quizQuestion, setQuizQuestion] = useState("");
@@ -70,10 +109,27 @@ export default function CourseWorkspace({
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   useEffect(() => {
+    const trackMouse = (e) => {
+      lastMousePos.current = { x: e.clientX, y: e.clientY };
+    };
+    window.addEventListener("mousemove", trackMouse, { passive: true });
+    return () => window.removeEventListener("mousemove", trackMouse);
+  }, []);
+
+  useEffect(() => {
     if (course?.chapters?.length > 0 && !targetChapterId) {
       setTargetChapterId(course.chapters[0].id);
     }
   }, [course, targetChapterId]);
+
+  const triggerCursorSavedToast = useCallback((label = "Yey, Berhasil di-save ✓") => {
+    const coords = getCaretScreenCoordinates(lastMousePos.current);
+    const id = Date.now();
+    setCursorToast({ id, x: coords.x, y: coords.y, text: label });
+    setTimeout(() => {
+      setCursorToast((prev) => (prev?.id === id ? null : prev));
+    }, 1850);
+  }, []);
 
   const fetchLessonQuizzes = useCallback(async (lessonId) => {
     if (!lessonId) {
@@ -177,79 +233,93 @@ export default function CourseWorkspace({
     applySelectLesson(chapterId, lesson);
   };
 
-  const saveCurrentLesson = useCallback(async () => {
-    if (!targetChapterId || !lessonTitle.trim()) {
-      flash?.("Judul modul wajib diisi sebelum menyimpan.", "error");
-      return;
-    }
-
-    setSavingLesson(true);
-    const chapterObj = course?.chapters?.find(
-      (ch) => ch.id === targetChapterId
-    );
-    const payload = {
-      chapter_id: targetChapterId,
-      title: lessonTitle.trim(),
-      slug: slugify(lessonTitle),
-      video_url: lessonVideo.trim() || null,
-      content_md: lessonContent,
-      is_free_preview: lessonPreview,
-      has_task: lessonHasTask,
-      task_instruction: lessonHasTask ? lessonTaskInstruction.trim() : null,
-    };
-
-    if (editingLessonId) {
-      const { error } = await supabase
-        .from("lessons")
-        .update(payload)
-        .eq("id", editingLessonId);
-      setSavingLesson(false);
-      if (error) {
-        flash?.("Gagal memperbarui modul: " + error.message, "error");
+  const saveCurrentLesson = useCallback(
+    async (viaShortcut = false) => {
+      if (!targetChapterId || !lessonTitle.trim()) {
+        flash?.("Judul modul wajib diisi sebelum menyimpan.", "error");
         return;
       }
-      setIsDirty(false);
-      flash?.("Perubahan modul berhasil disimpan.");
-    } else {
-      const nextOrder = chapterObj?.lessons?.length || 0;
-      const { data, error } = await supabase
-        .from("lessons")
-        .insert({ ...payload, order_index: nextOrder })
-        .select()
-        .single();
-      setSavingLesson(false);
-      if (error) {
-        flash?.("Gagal menyimpan modul baru: " + error.message, "error");
-        return;
-      }
-      setEditingLessonId(data.id);
-      setIsDirty(false);
-      await fetchLessonQuizzes(data.id);
-      flash?.("Modul materi baru disimpan. Sekarang kamu bisa menambah kuis.");
-    }
 
-    await onRefreshCourses();
-  }, [
-    targetChapterId,
-    lessonTitle,
-    course?.chapters,
-    lessonVideo,
-    lessonContent,
-    lessonPreview,
-    lessonHasTask,
-    lessonTaskInstruction,
-    editingLessonId,
-    flash,
-    fetchLessonQuizzes,
-    onRefreshCourses,
-  ]);
+      setSavingLesson(true);
+      const chapterObj = course?.chapters?.find(
+        (ch) => ch.id === targetChapterId
+      );
+      const payload = {
+        chapter_id: targetChapterId,
+        title: lessonTitle.trim(),
+        slug: slugify(lessonTitle),
+        video_url: lessonVideo.trim() || null,
+        content_md: lessonContent,
+        is_free_preview: lessonPreview,
+        has_task: lessonHasTask,
+        task_instruction: lessonHasTask ? lessonTaskInstruction.trim() : null,
+      };
+
+      if (editingLessonId) {
+        const { error } = await supabase
+          .from("lessons")
+          .update(payload)
+          .eq("id", editingLessonId);
+        setSavingLesson(false);
+        if (error) {
+          flash?.("Gagal memperbarui modul: " + error.message, "error");
+          return;
+        }
+        setIsDirty(false);
+        if (viaShortcut) {
+          triggerCursorSavedToast("Yey, Berhasil di-save ✓");
+        } else {
+          flash?.("Perubahan modul berhasil disimpan.");
+        }
+      } else {
+        const nextOrder = chapterObj?.lessons?.length || 0;
+        const { data, error } = await supabase
+          .from("lessons")
+          .insert({ ...payload, order_index: nextOrder })
+          .select()
+          .single();
+        setSavingLesson(false);
+        if (error) {
+          flash?.("Gagal menyimpan modul baru: " + error.message, "error");
+          return;
+        }
+        setEditingLessonId(data.id);
+        setIsDirty(false);
+        await fetchLessonQuizzes(data.id);
+        if (viaShortcut) {
+          triggerCursorSavedToast("Modul baru tersimpan ✓");
+        } else {
+          flash?.(
+            "Modul materi baru disimpan. Sekarang kamu bisa menambah kuis."
+          );
+        }
+      }
+
+      await onRefreshCourses();
+    },
+    [
+      targetChapterId,
+      lessonTitle,
+      course?.chapters,
+      lessonVideo,
+      lessonContent,
+      lessonPreview,
+      lessonHasTask,
+      lessonTaskInstruction,
+      editingLessonId,
+      flash,
+      fetchLessonQuizzes,
+      onRefreshCourses,
+      triggerCursorSavedToast,
+    ]
+  );
 
   // Shortcut Keyboard Ctrl+S / Cmd+S
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        saveCurrentLesson();
+        saveCurrentLesson(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -258,7 +328,7 @@ export default function CourseWorkspace({
 
   const handleSaveLesson = async (e) => {
     e.preventDefault();
-    await saveCurrentLesson();
+    await saveCurrentLesson(false);
   };
 
   const handleDeleteLesson = (lesson) => {
@@ -372,7 +442,24 @@ export default function CourseWorkspace({
 
   return (
     <div className="space-y-5">
-      {/* HEADER WORKSPACE KELAS YANG RINGKAS & RAPI */}
+      {/* FLOATING TOAST TEPAT DI SEBELAH KURSOR KETIKA CTRL+S */}
+      {cursorToast &&
+        createPortal(
+          <div
+            key={cursorToast.id}
+            style={{
+              left: `${cursorToast.x}px`,
+              top: `${cursorToast.y}px`,
+            }}
+            className="animate-cursor-saved pointer-events-none fixed z-[9999] inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-950/95 px-3 py-1 text-[11px] font-bold text-emerald-300 shadow-[0_8px_24px_rgba(16,185,129,0.28)] backdrop-blur-md"
+          >
+            <Check className="h-3 w-3 text-emerald-400" />
+            <span>{cursorToast.text}</span>
+          </div>,
+          document.body
+        )}
+
+      {/* HEADER WORKSPACE KELAS */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4">
         <div className="flex items-center gap-3">
           <button
@@ -451,7 +538,7 @@ export default function CourseWorkspace({
 
       {/* GRID WORKSPACE */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        {/* KOLOM KIRI: STRUKTUR BAB (BISA DISEMBUNYIKAN UNTUK MODE FOKUS) */}
+        {/* KOLOM KIRI: STRUKTUR BAB */}
         {!sidebarCollapsed && (
           <aside className="space-y-4 lg:sticky lg:top-6 lg:col-span-4">
             <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
@@ -578,10 +665,9 @@ export default function CourseWorkspace({
             </div>
           ) : (
             <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-              {/* BAR ATAS STUDIO: JUDUL STATUS + SUB-TAB + TOMBOL SIMPAN */}
+              {/* BAR ATAS STUDIO: SUB-TAB + INDIKATOR SIMPAN + TOMBOL SIMPAN */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Sub-Tab Navigasi Cepat */}
                   <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
                     <button
                       type="button"
@@ -623,7 +709,11 @@ export default function CourseWorkspace({
                     </button>
                   </div>
 
-                  {isDirty ? (
+                  {savingLesson ? (
+                    <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-400">
+                      Menyimpan...
+                    </span>
+                  ) : isDirty ? (
                     <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-400">
                       ● Perubahan belum disimpan
                     </span>
@@ -651,7 +741,7 @@ export default function CourseWorkspace({
                   <button
                     type="button"
                     disabled={savingLesson}
-                    onClick={saveCurrentLesson}
+                    onClick={() => saveCurrentLesson(false)}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.3)] transition hover:bg-amber-500 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
                   >
                     <Save className="h-3.5 w-3.5" />
