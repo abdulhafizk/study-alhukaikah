@@ -21,7 +21,7 @@ export default function TeacherCourseGrid({
   return (
     <div className="space-y-6">
       {/* Header Ringkas */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-center dark:border-white/10">
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-center dark:border-[var(--border-hairline)]">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
             <GraduationCap className="h-4 w-4" />
@@ -38,7 +38,7 @@ export default function TeacherCourseGrid({
 
         <Link
           to="/admin"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-bold transition hover:border-amber-500 dark:border-white/10 dark:bg-[#111216]"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-bold transition hover:border-amber-500 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
         >
           <ShieldCheck className="h-4 w-4 text-amber-500" />
           <span>
@@ -52,12 +52,12 @@ export default function TeacherCourseGrid({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-64 animate-pulse rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] dark:border-white/10 dark:bg-[#111216]"
+              className="h-64 animate-pulse rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
             />
           ))}
         </div>
       ) : myCourses.length === 0 ? (
-        <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-14 text-center dark:border-white/10 dark:bg-[#111216]">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-14 text-center dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
           <BookOpen className="mx-auto h-9 w-9 text-amber-500 opacity-75" />
           <p className="mt-3 text-base font-bold">
             Belum ada kelas yang ditugaskan
@@ -90,7 +90,7 @@ export default function TeacherCourseGrid({
               <article
                 key={course.id}
                 onClick={() => onOpenCourseRoom(course.id, "forum")}
-                className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-all hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-xl dark:border-white/10 dark:bg-[#111216]"
+                className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-all hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-xl dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
               >
                 <div>
                   {/* Banner Cover Kelas */}
@@ -166,7 +166,7 @@ export default function TeacherCourseGrid({
                   </div>
                 </div>
 
-                <div className="border-t border-[var(--border-hairline)] px-5 py-3.5 dark:border-white/10">
+                <div className="border-t border-[var(--border-hairline)] px-5 py-3.5 dark:border-[var(--border-hairline)]">
                   <div className="flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-400">
                     <span>Masuk ke Ruang Kelas</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

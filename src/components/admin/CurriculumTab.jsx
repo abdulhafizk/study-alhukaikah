@@ -192,7 +192,7 @@ export default function CurriculumTab({
                           {course.title}
                         </h3>
 
-                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] dark:border-white/10">
+                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] dark:border-[var(--border-hairline)]">
                           <GraduationCap className="h-3 w-3 text-amber-600 dark:text-amber-400" />
                           <span>
                             {course.teacher?.full_name || "Belum ada pengajar"}
@@ -207,7 +207,7 @@ export default function CurriculumTab({
                       </div>
                     </div>
 
-                    <div className="border-t border-[var(--border-hairline)] px-5 py-3.5 dark:border-white/10">
+                    <div className="border-t border-[var(--border-hairline)] px-5 py-3.5 dark:border-[var(--border-hairline)]">
                       <div className="mb-3 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                         <span className="inline-flex items-center gap-1">
                           <Layers className="h-3 w-3" />

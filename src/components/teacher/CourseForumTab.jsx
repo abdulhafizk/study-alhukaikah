@@ -28,7 +28,7 @@ export default function CourseForumTab({
   return (
     <div className="space-y-6">
       {/* Banner Cover Kelas */}
-      <div className="relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-gradient-to-r from-stone-900 via-[#181512] to-amber-950/60 p-6 sm:p-8 dark:border-white/10">
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-gradient-to-r from-stone-900 via-[#181512] to-amber-950/60 p-6 sm:p-8 dark:border-[var(--border-hairline)]">
         {course.thumbnail_url && (
           <img
             src={course.thumbnail_url}
@@ -56,7 +56,7 @@ export default function CourseForumTab({
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Sidebar Kiri: Ringkasan & Kode Akses */}
         <aside className="space-y-4 lg:col-span-4">
-          <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-white/10 dark:bg-[#111216]">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
               Ringkasan Kelas
             </h3>
@@ -97,7 +97,7 @@ export default function CourseForumTab({
           </div>
 
           {course.linkedPackages?.length > 0 && (
-            <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-white/10 dark:bg-[#111216]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
                 Kode Paket Referral
               </h3>
@@ -105,7 +105,7 @@ export default function CourseForumTab({
                 {course.linkedPackages.map((pkg) => (
                   <div
                     key={pkg.id}
-                    className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs dark:border-white/10"
+                    className="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs dark:border-[var(--border-hairline)]"
                   >
                     <div>
                       <p className="font-mono font-extrabold text-amber-500">
@@ -140,7 +140,7 @@ export default function CourseForumTab({
             <>
               <form
                 onSubmit={onSendDiscussion}
-                className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-white/10 dark:bg-[#111216]"
+                className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
               >
                 {course.linkedPackages.length > 1 && (
                   <div className="mb-3 flex items-center justify-between gap-2">
@@ -150,7 +150,7 @@ export default function CourseForumTab({
                     <select
                       value={selectedPkgId}
                       onChange={(e) => onSelectPkgId(e.target.value)}
-                      className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold focus:outline-none dark:border-white/10"
+                      className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold focus:outline-none dark:border-[var(--border-hairline)]"
                     >
                       {course.linkedPackages.map((pkg) => (
                         <option key={pkg.id} value={pkg.id}>
@@ -166,7 +166,7 @@ export default function CourseForumTab({
                   value={chatMessage}
                   onChange={(e) => onChatMessageChange(e.target.value)}
                   placeholder="Umumkan sesuatu atau beri arahan belajar untuk peserta kelas ini..."
-                  className="w-full resize-none rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 text-xs leading-relaxed focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  className="w-full resize-none rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 text-xs leading-relaxed focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                 />
 
                 <div className="mt-3 flex justify-end">
@@ -184,11 +184,11 @@ export default function CourseForumTab({
               </form>
 
               {loadingChat ? (
-                <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-secondary)] dark:border-white/10 dark:bg-[#111216]">
+                <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-secondary)] dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
                   Memuat linimasa forum...
                 </div>
               ) : discussions.length === 0 ? (
-                <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)] dark:border-white/10 dark:bg-[#111216]">
+                <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)] dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
                   Belum ada pengumuman atau diskusi di forum kelas ini.
                 </div>
               ) : (
@@ -200,7 +200,7 @@ export default function CourseForumTab({
                     return (
                       <article
                         key={msg.id}
-                        className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-white/10 dark:bg-[#111216]"
+                        className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -235,7 +235,7 @@ export default function CourseForumTab({
               )}
             </>
           ) : (
-            <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-secondary)] dark:border-white/10 dark:bg-[#111216]">
+            <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center text-xs text-[var(--text-secondary)] dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
               Forum diskusi aktif otomatis jika kelas ini ditautkan ke paket
               kode referral.
             </div>

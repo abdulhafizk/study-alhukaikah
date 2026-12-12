@@ -90,10 +90,14 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-      <section className="animate-impeccable-rise relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 sm:p-10">
+      <section className="animate-impeccable-rise relative overflow-hidden rounded-[1.35rem] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 shadow-[0_18px_45px_rgba(55,45,32,0.07)] sm:p-11">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-orange-700 via-amber-500 to-transparent dark:from-amber-400" />
         <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <h1 className="text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl sm:leading-[1.12]">
+            <p className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-orange-700 dark:text-amber-400">
+              Ruang belajar terarah
+            </p>
+            <h1 className="text-3xl font-extrabold tracking-[-0.04em] text-[var(--text-primary)] sm:text-5xl sm:leading-[1.08]">
               Belajar Pemrograman dari Dasar hingga Proyek Nyata
             </h1>
             <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-[var(--text-secondary)]">

@@ -391,7 +391,7 @@ export default function DashboardPage() {
 
             <Link
               to={`/belajar/${continueCourse.slug}/${continueCourse.nextLesson.slug}`}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.3)] transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
             >
               <PlayCircle className="h-4 w-4" />
               <span>Lanjutkan Modul</span>

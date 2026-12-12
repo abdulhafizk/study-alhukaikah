@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen } from "lucide-react";
 export default function CourseCurriculumTab({ course }) {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-white/10 dark:bg-[#111216]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
         <div>
           <h3 className="text-sm font-extrabold">
             Struktur Bab & Modul Pembelajaran
@@ -25,7 +25,7 @@ export default function CourseCurriculumTab({ course }) {
       </div>
 
       {(course.chapters || []).length === 0 ? (
-        <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)] dark:border-white/10 dark:bg-[#111216]">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 text-center text-xs text-[var(--text-secondary)] dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
           Belum ada bab materi di kelas ini.
         </div>
       ) : (
@@ -33,9 +33,9 @@ export default function CourseCurriculumTab({ course }) {
           {course.chapters.map((chapter, idx) => (
             <div
               key={chapter.id}
-              className="overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] dark:border-white/10 dark:bg-[#111216]"
+              className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
             >
-              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/30 px-5 py-3.5 dark:border-white/10">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/30 px-5 py-3.5 dark:border-[var(--border-hairline)]">
                 <h4 className="text-xs font-extrabold uppercase tracking-wider">
                   Bab {idx + 1}: {chapter.title}
                 </h4>

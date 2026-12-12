@@ -321,7 +321,7 @@ let query = supabase
         {activeTab === "billing" && isAdmin && (
           <div className="space-y-6">
             {/* Switcher Sub-Tab Transaksi & Kupon Diskon */}
-            <div className="inline-flex rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 dark:border-white/10 dark:bg-[#111216]">
+            <div className="inline-flex rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
               <button
                 type="button"
                 onClick={() => setBillingSubTab("orders")}

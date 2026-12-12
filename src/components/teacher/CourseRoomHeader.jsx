@@ -40,13 +40,13 @@ export default function CourseRoomHeader({
   ];
 
   return (
-    <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 pt-4 dark:border-white/10 dark:bg-[#111216]">
+    <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 pt-4 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold transition hover:border-amber-500 dark:border-white/10"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold transition hover:border-amber-500 dark:border-[var(--border-hairline)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Semua Kelas</span>
@@ -65,14 +65,14 @@ export default function CourseRoomHeader({
 
         <Link
           to={`/kelas/${course.slug}`}
-          className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-500 dark:border-white/10"
+          className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold transition hover:border-amber-500 dark:border-[var(--border-hairline)]"
         >
           Pratinjau Halaman Siswa ↗
         </Link>
       </div>
 
       {/* 4 Tab Navigasi Ala Google Classroom */}
-      <nav className="-mb-px flex gap-1 overflow-x-auto border-t border-[var(--border-hairline)] pt-1 dark:border-white/10">
+      <nav className="-mb-px flex gap-1 overflow-x-auto border-t border-[var(--border-hairline)] pt-1 dark:border-[var(--border-hairline)]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;

@@ -2,7 +2,7 @@ export default function CoursePeopleTab({ mentors, students }) {
   return (
     <div className="space-y-6">
       {/* Blok Pengajar */}
-      <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 dark:border-white/10 dark:bg-[#111216]">
+      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
         <h3 className="border-b border-amber-500/40 pb-3 text-sm font-extrabold text-amber-600 dark:text-amber-400">
           Pengajar ({mentors.length})
         </h3>
@@ -35,7 +35,7 @@ export default function CoursePeopleTab({ mentors, students }) {
       </section>
 
       {/* Blok Siswa */}
-      <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 dark:border-white/10 dark:bg-[#111216]">
+      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
         <div className="flex items-center justify-between border-b border-amber-500/40 pb-3">
           <h3 className="text-sm font-extrabold text-amber-600 dark:text-amber-400">
             Peserta Kelas ({students.length})

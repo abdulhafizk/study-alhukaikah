@@ -25,7 +25,7 @@ export default function ConfirmDialog({
       onClick={() => !loading && onCancel?.()}
     >
       <div
-        className="animate-impeccable-modal w-full max-w-md overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl dark:border-white/10 dark:bg-[#111216]"
+        className="animate-impeccable-modal w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -70,12 +70,12 @@ export default function ConfirmDialog({
           </button>
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-[var(--border-hairline)] pt-4 text-xs dark:border-white/10">
+        <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-[var(--border-hairline)] pt-4 text-xs dark:border-[var(--border-hairline)]">
           <button
             type="button"
             disabled={loading}
             onClick={onCancel}
-            className="cursor-pointer rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] disabled:opacity-40 dark:border-white/10"
+            className="cursor-pointer rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] disabled:opacity-40 dark:border-[var(--border-hairline)]"
           >
             {cancelLabel}
           </button>
@@ -86,8 +86,8 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 font-bold text-white transition disabled:opacity-50 ${
               isDanger
-                ? "bg-rose-600 shadow-[0_0_20px_rgba(225,29,72,0.3)] hover:bg-rose-500"
-                : "bg-amber-600 shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
+                ? "bg-rose-600 shadow-sm hover:bg-rose-500"
+                : "bg-amber-600 shadow-sm hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
             }`}
           >
             {isDanger && <Trash2 className="h-3.5 w-3.5" />}

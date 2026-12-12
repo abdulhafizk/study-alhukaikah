@@ -26,11 +26,11 @@ export default function CourseCard({ course, isEnrolled = false }) {
   return (
     <Link
       to={`/kelas/${course.slug}`}
-      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition duration-200 hover:-translate-y-0.5 hover:border-amber-600/55 dark:hover:border-amber-400/50"
+      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_8px_22px_rgba(55,45,32,0.04)] transition duration-200 hover:-translate-y-1 hover:border-orange-600/55 hover:shadow-[0_16px_32px_rgba(55,45,32,0.1)] dark:hover:border-amber-400/50"
     >
       <div>
         {/* Cover / Banner Kartu */}
-        <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[#191714]">
+        <div className="relative h-44 w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
           {course.thumbnail_url ? (
             <img
               src={course.thumbnail_url}
@@ -38,7 +38,9 @@ export default function CourseCard({ course, isEnrolled = false }) {
               className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full flex-col justify-between p-5">
+            <div className="relative flex h-full flex-col justify-between overflow-hidden bg-[#17212b] p-5">
+              <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full border-[16px] border-amber-400/20" />
+              <div className="absolute -bottom-14 -left-8 h-28 w-28 rounded-full border-[12px] border-orange-400/15" />
               {/* Baris Badge Atas agar tidak saling bertabrakan */}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-sky-400/30 bg-sky-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200">
@@ -52,7 +54,7 @@ export default function CourseCard({ course, isEnrolled = false }) {
                 )}
               </div>
 
-              <p className="font-display line-clamp-2 text-lg font-bold leading-snug tracking-tight text-stone-100">
+              <p className="relative font-display line-clamp-2 text-lg font-bold leading-snug tracking-tight text-stone-100">
                 {course.title}
               </p>
             </div>

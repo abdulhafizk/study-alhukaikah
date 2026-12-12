@@ -132,7 +132,7 @@ export default function CoverImageUploader({ value, onChange, flash }) {
       />
 
       {value ? (
-        <div className="group relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] dark:border-white/10">
+        <div className="group relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] dark:border-[var(--border-hairline)]">
           <img
             src={value}
             alt="Preview Cover Kelas"
@@ -183,15 +183,15 @@ export default function CoverImageUploader({ value, onChange, flash }) {
             onClick={() => !uploading && setRawImageSrc(null)}
           >
             <div
-              className="animate-impeccable-modal w-full max-w-lg overflow-hidden rounded-3xl border border-white/10 bg-[#111216] p-6 text-white shadow-2xl"
+              className="animate-impeccable-modal w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-[var(--text-primary)] shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3.5">
                 <div>
                   <h3 className="text-sm font-extrabold">
                     Sesuaikan Posisi Cover Kelas
                   </h3>
-                  <p className="text-[11px] text-stone-400">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     Geser gambar untuk memposisikan area fokus dan atur tingkat
                     zoom.
                   </p>
@@ -199,7 +199,7 @@ export default function CoverImageUploader({ value, onChange, flash }) {
                 <button
                   type="button"
                   onClick={() => setRawImageSrc(null)}
-                  className="cursor-pointer rounded-full p-1 text-stone-400 hover:text-white"
+                  className="cursor-pointer rounded-full p-1 text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -234,7 +234,7 @@ export default function CoverImageUploader({ value, onChange, flash }) {
 
                 {/* Slider Zoom */}
                 <div className="mt-4 flex w-full max-w-[480px] items-center gap-3">
-                  <ZoomOut className="h-4 w-4 text-stone-400" />
+                  <ZoomOut className="h-4 w-4 text-[var(--text-secondary)]" />
                   <input
                     type="range"
                     min="1"
@@ -244,8 +244,8 @@ export default function CoverImageUploader({ value, onChange, flash }) {
                     onChange={(e) => setZoom(Number(e.target.value))}
                     className="h-1.5 flex-1 cursor-pointer accent-amber-400"
                   />
-                  <ZoomIn className="h-4 w-4 text-stone-400" />
-                  <span className="w-11 text-right font-mono text-[11px] text-stone-300">
+                  <ZoomIn className="h-4 w-4 text-[var(--text-secondary)]" />
+                  <span className="w-11 text-right font-mono text-[11px] text-[var(--text-secondary)]">
                     {Math.round(zoom * 100)}%
                   </span>
                 </div>
@@ -256,7 +256,7 @@ export default function CoverImageUploader({ value, onChange, flash }) {
                   type="button"
                   disabled={uploading}
                   onClick={() => setRawImageSrc(null)}
-                  className="cursor-pointer rounded-xl border border-white/10 px-4 py-2 font-semibold text-stone-300 hover:text-white"
+                  className="cursor-pointer rounded-xl border border-[var(--border-hairline)] px-4 py-2 font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
                 >
                   Batal
                 </button>

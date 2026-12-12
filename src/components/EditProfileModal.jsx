@@ -209,11 +209,11 @@ export default function EditProfileModal({
       }
     >
       <div
-        className="animate-impeccable-modal flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl dark:border-white/10 dark:bg-[#111216]"
+        className="animate-impeccable-modal flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Modal */}
-        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-6 py-4 dark:border-white/10">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-6 py-4 dark:border-[var(--border-hairline)]">
           <div>
             <h3 className="text-base font-extrabold tracking-tight sm:text-lg">
               Pengaturan Profil & Akun
@@ -225,15 +225,15 @@ export default function EditProfileModal({
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-full border border-[var(--border-hairline)] p-2 text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] dark:border-white/10"
+            className="cursor-pointer rounded-full border border-[var(--border-hairline)] p-2 text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Navigasi Tab */}
-        <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 px-6 py-2.5 dark:border-white/10">
-          <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 text-xs font-bold dark:border-white/10">
+        <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 px-6 py-2.5 dark:border-[var(--border-hairline)]">
+          <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 text-xs font-bold dark:border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => {
@@ -285,7 +285,7 @@ export default function EditProfileModal({
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -299,7 +299,7 @@ export default function EditProfileModal({
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="mis. rizrmdhn"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -312,7 +312,7 @@ export default function EditProfileModal({
                     value={headline}
                     onChange={(e) => setHeadline(e.target.value)}
                     placeholder="Mis. Fullstack Web Developer | Mahasiswa Informatika"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -325,7 +325,7 @@ export default function EditProfileModal({
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     placeholder="Ceritakan minat belajarmu atau keahlian yang sedang didalami..."
-                    className="w-full resize-none rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full resize-none rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -338,7 +338,7 @@ export default function EditProfileModal({
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Mis. Yogyakarta"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -351,7 +351,7 @@ export default function EditProfileModal({
                     value={institution}
                     onChange={(e) => setInstitution(e.target.value)}
                     placeholder="Mis. Universitas / Komunitas"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -364,7 +364,7 @@ export default function EditProfileModal({
                     value={avatarUrl}
                     onChange={(e) => setAvatarUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -377,7 +377,7 @@ export default function EditProfileModal({
                     value={githubUrl}
                     onChange={(e) => setGithubUrl(e.target.value)}
                     placeholder="https://github.com/username"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -390,7 +390,7 @@ export default function EditProfileModal({
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
                     placeholder="https://linkedin.com/in/username"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
 
@@ -403,24 +403,24 @@ export default function EditProfileModal({
                     value={websiteUrl}
                     onChange={(e) => setWebsiteUrl(e.target.value)}
                     placeholder="https://domainkamu.com"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-4 dark:border-white/10 dark:bg-[#111216]">
+            <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-4 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer rounded-xl border border-[var(--border-hairline)] px-4 py-2 font-semibold transition hover:bg-[var(--bg-subtle)] dark:border-white/10"
+                className="cursor-pointer rounded-xl border border-[var(--border-hairline)] px-4 py-2 font-semibold transition hover:bg-[var(--bg-subtle)] dark:border-[var(--border-hairline)]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-5 py-2 font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.35)] transition hover:bg-amber-500 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-600 px-5 py-2 font-bold text-white shadow-sm transition hover:bg-amber-500 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>{saving ? "Menyimpan..." : "Simpan Profil"}</span>
@@ -452,7 +452,7 @@ export default function EditProfileModal({
             {/* Form Ubah Email */}
             <form
               onSubmit={handleUpdateEmail}
-              className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 dark:border-white/10"
+              className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 dark:border-[var(--border-hairline)]"
             >
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-amber-500" />
@@ -474,7 +474,7 @@ export default function EditProfileModal({
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="Masukkan alamat email baru..."
-                  className="min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  className="min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                 />
                 <button
                   type="submit"
@@ -489,7 +489,7 @@ export default function EditProfileModal({
             {/* Form Ubah Kata Sandi */}
             <form
               onSubmit={handleUpdatePassword}
-              className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 dark:border-white/10"
+              className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 dark:border-[var(--border-hairline)]"
             >
               <div className="flex items-center gap-2">
                 <Lock className="h-4 w-4 text-amber-500" />
@@ -509,7 +509,7 @@ export default function EditProfileModal({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Kata sandi baru"
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                 />
                 <input
                   type="password"
@@ -518,7 +518,7 @@ export default function EditProfileModal({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi kata sandi baru"
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                 />
               </div>
 

@@ -237,7 +237,7 @@ export default function StudentsTab({
   return (
     <div className="space-y-5">
       {/* HEADER + SEARCH */}
-      <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 dark:border-white/10 dark:bg-[#111216]">
+      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-extrabold tracking-tight">
@@ -256,14 +256,14 @@ export default function StudentsTab({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama atau @username..."
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3.5 text-xs focus:border-amber-500 focus:outline-none dark:border-white/10"
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-2 pl-9 pr-3.5 text-xs focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
               />
             </div>
 
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold focus:border-amber-500 focus:outline-none dark:border-white/10"
+              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
             >
               <option value="all">Semua Peran</option>
               <option value="student">Hanya Peserta (Student)</option>
@@ -273,14 +273,14 @@ export default function StudentsTab({
         </div>
 
         {/* PILL FILTER PER KELAS */}
-        <div className="mt-5 flex items-center gap-2 overflow-x-auto border-t border-[var(--border-hairline)] pt-4 dark:border-white/10">
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto border-t border-[var(--border-hairline)] pt-4 dark:border-[var(--border-hairline)]">
           <button
             type="button"
             onClick={() => setCourseFilter?.("all")}
             className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               courseFilter === "all"
                 ? "bg-amber-600 text-white dark:bg-amber-400 dark:text-stone-950"
-                : "border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] dark:border-white/10"
+                : "border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)]"
             }`}
           >
             Semua Kelas
@@ -296,7 +296,7 @@ export default function StudentsTab({
                 className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
                     ? "bg-amber-600 text-white dark:bg-amber-400 dark:text-stone-950"
-                    : "border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] dark:border-white/10"
+                    : "border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)]"
                 }`}
               >
                 {c.title}
@@ -308,7 +308,7 @@ export default function StudentsTab({
 
       {/* DAFTAR ORANG */}
       {groupedStudents.length === 0 ? (
-        <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center dark:border-white/10 dark:bg-[#111216]">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-12 text-center dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]">
           <Users className="mx-auto h-8 w-8 text-amber-500 opacity-75" />
           <p className="mt-2.5 text-sm font-bold">
             Tidak ada peserta yang cocok
@@ -331,7 +331,7 @@ export default function StudentsTab({
             return (
               <article
                 key={person.userId}
-                className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-500/40 dark:border-white/10 dark:bg-[#111216]"
+                className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition hover:border-amber-500/40 dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
               >
                 <div
                   onClick={() =>
@@ -398,14 +398,14 @@ export default function StudentsTab({
                   </div>
 
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1 text-xs font-bold dark:border-white/10">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1 text-xs font-bold dark:border-[var(--border-hairline)]">
                       <BookOpen className="h-3 w-3 text-amber-400" />
                       <span>{person.items.length} Kelas</span>
                     </span>
 
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] dark:border-white/10"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] dark:border-[var(--border-hairline)]"
                     >
                       <span>{isExpanded ? "Tutup" : "Detail"}</span>
                       {isExpanded ? (
@@ -418,7 +418,7 @@ export default function StudentsTab({
                 </div>
 
                 {isExpanded && (
-                  <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-4 sm:px-6 dark:border-white/10">
+                  <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-4 sm:px-6 dark:border-[var(--border-hairline)]">
                     <div className="space-y-2.5">
                       {person.items.map((item) => {
                         const totalLessonIds =
@@ -439,7 +439,7 @@ export default function StudentsTab({
                         return (
                           <div
                             key={itemKey}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs dark:border-white/10 dark:bg-[#111216]"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs dark:border-[var(--border-hairline)] dark:bg-[var(--bg-surface)]"
                           >
                             <div className="min-w-0 flex-1 space-y-1.5">
                               <div className="flex flex-wrap items-center gap-2">

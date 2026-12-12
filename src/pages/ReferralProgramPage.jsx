@@ -311,7 +311,7 @@ export default function ReferralProgramPage() {
                 </p>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3.5 text-xs font-semibold dark:border-white/10">
+              <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3.5 text-xs font-semibold dark:border-[var(--border-hairline)]">
                 <span
                   className={
                     isActive ? box.accentText : "text-[var(--text-secondary)]"
@@ -340,7 +340,7 @@ export default function ReferralProgramPage() {
                 key={pkg.redemptionId}
                 className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-[var(--border-hairline)]">
                   <div>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3 py-1 font-mono text-xs font-extrabold text-amber-800 dark:text-amber-300">
@@ -364,7 +364,7 @@ export default function ReferralProgramPage() {
                     )}
                   </div>
 
-                  <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-semibold dark:border-white/10">
+                  <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs font-semibold dark:border-[var(--border-hairline)]">
                     {pkg.courses.length} Kelas Khusus
                   </span>
                 </div>
@@ -380,7 +380,7 @@ export default function ReferralProgramPage() {
                     return (
                       <article
                         key={course.id}
-                        className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] transition hover:border-amber-500/60 dark:border-white/10"
+                        className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] transition hover:border-amber-500/60 dark:border-[var(--border-hairline)]"
                       >
                         <div>
                           <div className="relative h-32 bg-[var(--bg-subtle)]">
@@ -425,7 +425,7 @@ export default function ReferralProgramPage() {
                           </div>
                         </div>
 
-                        <div className="border-t border-[var(--border-hairline)] p-3.5 dark:border-white/10">
+                        <div className="border-t border-[var(--border-hairline)] p-3.5 dark:border-[var(--border-hairline)]">
                           <Link
                             to={`/kelas/${course.slug}`}
                             className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-amber-500 dark:bg-amber-400 dark:text-stone-950"
@@ -446,7 +446,7 @@ export default function ReferralProgramPage() {
         {/* === 2. SECTION REVIEW TUGAS === */}
         {activeSection === "tugas" && (
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 dark:border-[var(--border-hairline)]">
               <div>
                 <h3 className="text-base font-bold">
                   Status & Review Tugas Kelas Referral
@@ -466,7 +466,7 @@ export default function ReferralProgramPage() {
                 Memuat riwayat tugas...
               </p>
             ) : submissions.length === 0 ? (
-              <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-10 text-center dark:border-white/10">
+              <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-10 text-center dark:border-[var(--border-hairline)]">
                 <FileCode2 className="mx-auto h-7 w-7 text-emerald-500 opacity-75" />
                 <p className="mt-2 text-sm font-semibold">
                   Belum ada tugas proyek yang dikumpulkan
@@ -481,7 +481,7 @@ export default function ReferralProgramPage() {
                 {submissions.map((sub) => (
                   <div
                     key={sub.id}
-                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:p-5 dark:border-white/10"
+                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:p-5 dark:border-[var(--border-hairline)]"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
@@ -517,7 +517,7 @@ export default function ReferralProgramPage() {
                         href={sub.repo_or_demo_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] px-3.5 py-1.5 text-xs font-semibold transition hover:border-emerald-500 dark:border-white/10"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] px-3.5 py-1.5 text-xs font-semibold transition hover:border-emerald-500 dark:border-[var(--border-hairline)]"
                       >
                         <span>Lihat Karya</span>
                         <ExternalLink className="h-3 w-3" />
@@ -539,7 +539,7 @@ export default function ReferralProgramPage() {
         {/* === 3. SECTION DISKUSI === */}
         {activeSection === "diskusi" && (
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-[var(--border-hairline)]">
               <div>
                 <h3 className="text-base font-bold">
                   Ruang Diskusi Paket Referral
@@ -554,7 +554,7 @@ export default function ReferralProgramPage() {
                 <select
                   value={selectedPkgId}
                   onChange={(e) => setSelectedPkgId(e.target.value)}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold focus:border-sky-500 focus:outline-none dark:border-white/10"
+                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold focus:border-sky-500 focus:outline-none dark:border-[var(--border-hairline)]"
                 >
                   {referralPackages.map((pkg) => (
                     <option key={pkg.id} value={pkg.id}>
@@ -566,7 +566,7 @@ export default function ReferralProgramPage() {
             </div>
 
             {/* Daftar Pesan Diskusi */}
-            <div className="max-h-96 space-y-3 overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 dark:border-white/10">
+            <div className="max-h-96 space-y-3 overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 dark:border-[var(--border-hairline)]">
               {loadingChat ? (
                 <p className="py-8 text-center text-xs text-[var(--text-secondary)]">
                   Memuat percakapan...
@@ -599,7 +599,7 @@ export default function ReferralProgramPage() {
                         className={`max-w-xl rounded-2xl border px-4 py-3 text-xs ${
                           isMine
                             ? "border-sky-500/30 bg-sky-500/15"
-                            : "border-[var(--border-hairline)] bg-[var(--bg-surface)] dark:border-white/10"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-surface)] dark:border-[var(--border-hairline)]"
                         }`}
                       >
                         <div className="mb-1 flex items-center gap-2">
@@ -641,7 +641,7 @@ export default function ReferralProgramPage() {
                 value={chatMessage}
                 onChange={(e) => setChatMessage(e.target.value)}
                 placeholder="Tulis pertanyaan atau tanggapan diskusi..."
-                className="flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-sky-500 focus:outline-none dark:border-white/10"
+                className="flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-sky-500 focus:outline-none dark:border-[var(--border-hairline)]"
               />
               <button
                 type="submit"
@@ -666,7 +666,7 @@ export default function ReferralProgramPage() {
             className="animate-impeccable-modal w-full max-w-md rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3 dark:border-white/10">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3 dark:border-[var(--border-hairline)]">
               <h3 className="text-base font-bold">Klaim Kode Referral Baru</h3>
               <button
                 type="button"
@@ -688,7 +688,7 @@ export default function ReferralProgramPage() {
                   value={codeInput}
                   onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
                   placeholder="Contoh: BOOTCAMP-BATCH2"
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 font-mono text-sm uppercase focus:border-amber-500 focus:outline-none dark:border-white/10"
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 font-mono text-sm uppercase focus:border-amber-500 focus:outline-none dark:border-[var(--border-hairline)]"
                 />
               </div>
 

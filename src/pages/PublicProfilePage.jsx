@@ -174,7 +174,7 @@ export default function PublicProfilePage({ onOpenEditProfile }) {
       {/* HEADER BANNER PROFIL */}
       <section className="animate-impeccable-rise overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         {/* Sampul Atas */}
-        <div className="h-28 border-b border-[var(--border-hairline)] bg-[#191714] sm:h-36" />
+        <div className="h-28 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] sm:h-36" />
 
         <div className="px-6 pb-7 sm:px-8">
           <div className="-mt-12 flex flex-col justify-between gap-4 sm:-mt-14 sm:flex-row sm:items-end">

@@ -542,7 +542,7 @@ export default function SubmissionsTab({
                       onClick={() =>
                         handleReviewSubmission(activeSubmission, "reviewed")
                       }
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_0_20px_rgba(245,158,11,0.25)] transition hover:bg-amber-500 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-500 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
                     >
                       <Send className="h-3.5 w-3.5" />
                       <span>
