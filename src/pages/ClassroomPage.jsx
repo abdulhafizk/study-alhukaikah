@@ -346,6 +346,9 @@ export default function ClassroomPage() {
     setSubmission(data);
   };
 
+  const hasScore =
+    submission?.score !== null && submission?.score !== undefined;
+
   return (
     <div className="mx-auto grid max-w-7xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-12">
       {/* SIDEBAR KURIKULUM */}
@@ -499,7 +502,7 @@ export default function ClassroomPage() {
         {/* Form Tugas Praktik (Mendukung Link URL dan/atau Upload File) */}
         {currentLesson.has_task && (
           <section className="rounded-2xl border border-amber-500/35 bg-[var(--bg-surface)] p-6 sm:p-8">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileCode2 className="h-4 w-4 text-amber-700 dark:text-amber-400" />
                 <h2 className="text-sm font-bold tracking-tight">
@@ -508,17 +511,25 @@ export default function ClassroomPage() {
               </div>
 
               {submission && (
-                <span
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-                    submission.status === "reviewed"
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                  }`}
-                >
-                  {submission.status === "reviewed"
-                    ? "Sudah Direview Pengajar"
-                    : "Menunggu Review"}
-                </span>
+                <div className="flex items-center gap-2">
+                  {hasScore && (
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                      Nilai: {submission.score}/100
+                    </span>
+                  )}
+
+                  <span
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                      submission.status === "reviewed"
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    }`}
+                  >
+                    {submission.status === "reviewed"
+                      ? "Sudah Direview Pengajar"
+                      : "Menunggu Review"}
+                  </span>
+                </div>
               )}
             </div>
 
@@ -528,14 +539,23 @@ export default function ClassroomPage() {
               </p>
             )}
 
-            {submission?.feedback && (
+            {(submission?.feedback || hasScore) && (
               <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs">
-                <p className="font-bold text-emerald-800 dark:text-emerald-300">
-                  Feedback Pengajar:
-                </p>
-                <p className="mt-1 text-[var(--text-primary)]">
-                  {submission.feedback}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                    Hasil Penilaian & Feedback Pengajar:
+                  </p>
+                  {hasScore && (
+                    <span className="rounded-lg bg-emerald-500/20 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                      Skor: {submission.score} / 100
+                    </span>
+                  )}
+                </div>
+                {submission?.feedback && (
+                  <p className="mt-1.5 text-[var(--text-primary)]">
+                    {submission.feedback}
+                  </p>
+                )}
               </div>
             )}
 

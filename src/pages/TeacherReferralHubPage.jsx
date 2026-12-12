@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Copy,
   Check,
+  Paperclip,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
@@ -34,6 +35,7 @@ export default function TeacherReferralHubPage() {
   const [submissions, setSubmissions] = useState([]);
   const [loadingSubs, setLoadingSubs] = useState(false);
   const [feedbackDrafts, setFeedbackDrafts] = useState({});
+  const [scoreDrafts, setScoreDrafts] = useState({});
   const [savingSubId, setSavingSubId] = useState(null);
 
   // State Diskusi Paket Referral
@@ -135,7 +137,7 @@ export default function TeacherReferralHubPage() {
       .from("submissions")
       .select(
         `
-        id, user_id, repo_or_demo_url, notes, status, feedback, submitted_at,
+        id, user_id, repo_or_demo_url, file_url, file_name, score, notes, status, feedback, submitted_at,
         profiles ( id, full_name, username ),
         lessons (
           id, title,
@@ -151,16 +153,21 @@ export default function TeacherReferralHubPage() {
       const filtered = data.filter((s) => {
         const courseId = s.lessons?.chapters?.courses?.id;
         const inCourse = managedCourseIds.has(courseId);
-        // Jika bukan admin, prioritaskan peserta yang ada di paket referral atau kelas yang diampu
         return isAdmin ? inCourse : inCourse && managedStudentIds.has(s.user_id);
       });
       setSubmissions(filtered);
 
       const drafts = {};
+      const scores = {};
       filtered.forEach((item) => {
         drafts[item.id] = item.feedback || "";
+        scores[item.id] =
+          item.score !== null && item.score !== undefined
+            ? String(item.score)
+            : "";
       });
       setFeedbackDrafts(drafts);
+      setScoreDrafts(scores);
     }
     setLoadingSubs(false);
   }, [managedCourseIds, managedStudentIds, isAdmin]);
@@ -221,6 +228,18 @@ export default function TeacherReferralHubPage() {
   };
 
   const handleApproveSubmission = async (subId) => {
+    const rawScore = (scoreDrafts[subId] ?? "").trim();
+    let parsedScore = null;
+
+    if (rawScore !== "") {
+      const num = Number(rawScore);
+      if (Number.isNaN(num) || num < 0 || num > 100) {
+        alert("Nilai tugas harus berupa angka antara 0 sampai 100.");
+        return;
+      }
+      parsedScore = Math.round(num);
+    }
+
     setSavingSubId(subId);
     const feedbackText = (feedbackDrafts[subId] || "").trim();
 
@@ -228,6 +247,7 @@ export default function TeacherReferralHubPage() {
       .from("submissions")
       .update({
         status: "reviewed",
+        score: parsedScore,
         feedback: feedbackText || "Bagus! Tugas praktik telah lulus review.",
       })
       .eq("id", subId);
@@ -286,7 +306,7 @@ export default function TeacherReferralHubPage() {
           ? `${pendingSubsCount} Menunggu Review`
           : `${submissions.length} Tugas Terkumpul`,
       description:
-        "Periksa hasil proyek praktik peserta, berikan catatan evaluasi, dan tandai kelulusan tugas.",
+        "Periksa hasil proyek praktik peserta, berikan nilai serta catatan evaluasi, dan tandai kelulusan tugas.",
       icon: FileCode2,
       accentText: "text-emerald-600 dark:text-emerald-400",
       accentBg: "bg-emerald-500/15 border-emerald-500/30",
@@ -308,7 +328,7 @@ export default function TeacherReferralHubPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-      {/* BANNER HEADER GAYA EXECUTIVE GLOW (SERAGAM DENGAN PROGRAM REFERRAL) */}
+      {/* BANNER HEADER */}
       <section className="relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-9 dark:border-white/10 dark:bg-gradient-to-r dark:from-[#171412] dark:via-[#111216] dark:to-[#22121a]">
         <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-amber-500/15 blur-3xl" />
 
@@ -424,7 +444,6 @@ export default function TeacherReferralHubPage() {
                     key={pkg.id}
                     className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-7 dark:border-white/10 dark:bg-[#111216]"
                   >
-                    {/* Header Paket */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -474,7 +493,6 @@ export default function TeacherReferralHubPage() {
                       </div>
                     </div>
 
-                    {/* Daftar Kelas dalam Paket */}
                     <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                       {pkg.courses.map((course) => {
                         const totalChapters = course.chapters?.length || 0;
@@ -538,7 +556,6 @@ export default function TeacherReferralHubPage() {
                       })}
                     </div>
 
-                    {/* Daftar Peserta yang Tergabung di Kode Ini */}
                     <div className="mt-6 border-t border-[var(--border-hairline)] pt-4 dark:border-white/10">
                       <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                         Peserta dalam Paket {pkg.code} ({pkg.members.length})
@@ -581,8 +598,8 @@ export default function TeacherReferralHubPage() {
                   Review Tugas Praktik Peserta
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Periksa tautan karya peserta, tulis catatan evaluasi, lalu
-                  klik Tandai Lulus Review.
+                  Periksa file atau tautan karya peserta, masukkan nilai (0–100)
+                  dan catatan evaluasi, lalu klik Simpan Nilai & Luluskan.
                 </p>
               </div>
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -633,6 +650,13 @@ export default function TeacherReferralHubPage() {
                                 : "Menunggu Review"}
                             </span>
                           </span>
+
+                          {sub.score !== null && sub.score !== undefined && (
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-300">
+                              Nilai: {sub.score}/100
+                            </span>
+                          )}
+
                           <span className="text-xs font-bold">
                             {sub.profiles?.full_name || "Peserta"}
                           </span>
@@ -650,19 +674,58 @@ export default function TeacherReferralHubPage() {
                         )}
                       </div>
 
-                      <a
-                        href={sub.repo_or_demo_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold transition hover:border-emerald-500 dark:border-white/10"
-                      >
-                        <span>Buka Link Karya</span>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {sub.repo_or_demo_url && (
+                          <a
+                            href={sub.repo_or_demo_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold transition hover:border-emerald-500 dark:border-white/10"
+                          >
+                            <span>Buka Link Karya</span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+
+                        {sub.file_url && (
+                          <a
+                            href={sub.file_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/25 dark:text-amber-300"
+                          >
+                            <Paperclip className="h-3.5 w-3.5" />
+                            <span className="max-w-[180px] truncate">
+                              {sub.file_name || "Lihat File Tugas"}
+                            </span>
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                          </a>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Input Feedback & Tombol Luluskan Langsung */}
-                    <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    {/* Input Nilai (0-100), Feedback & Tombol Luluskan */}
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <div className="flex items-center gap-2 sm:w-36">
+                        <label className="shrink-0 text-[11px] font-bold text-[var(--text-secondary)]">
+                          Nilai:
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={scoreDrafts[sub.id] ?? ""}
+                          onChange={(e) =>
+                            setScoreDrafts((prev) => ({
+                              ...prev,
+                              [sub.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="0-100"
+                          className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-center text-xs font-bold focus:border-emerald-500 focus:outline-none dark:border-white/10"
+                        />
+                      </div>
+
                       <input
                         type="text"
                         value={feedbackDrafts[sub.id] ?? ""}
@@ -675,6 +738,7 @@ export default function TeacherReferralHubPage() {
                         placeholder="Tulis feedback atau catatan perbaikan untuk peserta..."
                         className="flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs focus:border-emerald-500 focus:outline-none dark:border-white/10"
                       />
+
                       <button
                         type="button"
                         disabled={savingSubId === sub.id}
@@ -686,8 +750,8 @@ export default function TeacherReferralHubPage() {
                           {savingSubId === sub.id
                             ? "Menyimpan..."
                             : sub.status === "reviewed"
-                              ? "Perbarui Feedback"
-                              : "Tandai Lulus Review"}
+                              ? "Perbarui Nilai & Review"
+                              : "Simpan Nilai & Luluskan"}
                         </span>
                       </button>
                     </div>
