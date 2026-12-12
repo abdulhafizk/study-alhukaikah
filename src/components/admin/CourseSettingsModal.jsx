@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Save,
@@ -139,13 +140,13 @@ export default function CourseSettingsModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="animate-impeccable-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="animate-impeccable-backdrop fixed inset-0 z-[999] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
       onClick={() => !saving && onClose()}
     >
       <div
-        className="animate-impeccable-modal flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl"
+        className="animate-impeccable-modal flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-6 py-4">
@@ -163,11 +164,11 @@ export default function CourseSettingsModal({
 
         <form
           onSubmit={handleSubmit}
-          className="flex min-h-0 flex-1 flex-col text-xs"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden text-xs"
         >
-          <div className="flex-1 overflow-y-auto px-6 py-5">
-            <div className="grid gap-5 md:grid-cols-2">
-              {/* KOLOM KIRI: INFORMASI DASAR & UPLOAD COVER */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <div className="grid items-start gap-5 md:grid-cols-2">
+              {/* KOLOM KIRI: INFORMASI DASAR & COVER */}
               <div className="space-y-3.5">
                 <div>
                   <label className="mb-1 block font-semibold">Judul Kelas</label>
@@ -233,31 +234,10 @@ export default function CourseSettingsModal({
                     flash={flash}
                   />
                 </div>
-
-                {isAdmin && (
-                  <div>
-                    <label className="mb-1 flex items-center gap-1.5 font-semibold">
-                      <GraduationCap className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
-                      <span>Pengajar / Teacher Kelas</span>
-                    </label>
-                    <select
-                      value={teacherId}
-                      onChange={(e) => setTeacherId(e.target.value)}
-                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
-                    >
-                      <option value="">-- Belum Ditentukan --</option>
-                      {teachers.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.full_name || t.username} ({t.role})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
               </div>
 
-              {/* KOLOM KANAN: HARGA & AKSES PRIVAT */}
-              <div className="flex flex-col justify-between space-y-3.5">
+              {/* KOLOM KANAN: HARGA, AKSES PRIVAT & PENGAJAR */}
+              <div className="space-y-3.5">
                 {/* Pengaturan Harga */}
                 <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4">
                   <label className="flex cursor-pointer items-center justify-between font-semibold">
@@ -303,7 +283,7 @@ export default function CourseSettingsModal({
                       </div>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-[var(--text-secondary)]">
+                    <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
                       Aktifkan jika kelas ini memerlukan pembayaran/invoice sebelum
                       peserta dapat mengakses materi.
                     </p>
@@ -339,12 +319,34 @@ export default function CourseSettingsModal({
                       />
                     </div>
                   ) : (
-                    <p className="text-[11px] text-[var(--text-secondary)]">
+                    <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
                       Aktifkan jika hanya peserta yang memiliki kode undangan
                       khusus yang boleh mendaftar.
                     </p>
                   )}
                 </div>
+
+                {/* Pengajar / Teacher Kelas */}
+                {isAdmin && (
+                  <div className="space-y-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 p-4">
+                    <label className="flex items-center gap-2 font-semibold">
+                      <GraduationCap className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                      <span>Pengajar / Teacher Kelas</span>
+                    </label>
+                    <select
+                      value={teacherId}
+                      onChange={(e) => setTeacherId(e.target.value)}
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2.5 focus:border-amber-600 focus:outline-none"
+                    >
+                      <option value="">-- Belum Ditentukan --</option>
+                      {teachers.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.full_name || t.username} ({t.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -377,6 +379,7 @@ export default function CourseSettingsModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
