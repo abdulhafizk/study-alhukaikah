@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Circle,
   Download,
+  Eye,
   FileCode2,
   Lock,
   Paperclip,
@@ -30,6 +31,7 @@ export default function ClassroomPage() {
   const { slug, modul } = useParams();
   const navigate = useNavigate();
   const { user, isAuthenticated, isAdmin, isStaff } = useAuth();
+  const isTeacherPreview = Boolean(isStaff || isAdmin);
 
   const [course, setCourse] = useState(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
@@ -90,7 +92,7 @@ export default function ClassroomPage() {
       };
       setCourse(normalized);
 
-      if (user?.id) {
+      if (user?.id && !isTeacherPreview) {
         const [{ data: prog }, { data: enroll }] = await Promise.all([
           supabase
             .from("lesson_progress")
@@ -121,7 +123,7 @@ export default function ClassroomPage() {
     return () => {
       isMounted = false;
     };
-  }, [slug, user?.id]);
+  }, [slug, user?.id, isTeacherPreview]);
 
   const allLessons = course ? course.chapters.flatMap((ch) => ch.lessons) : [];
   const currentIndex = allLessons.findIndex((les) => les.slug === modul);
@@ -133,11 +135,16 @@ export default function ClassroomPage() {
       ? allLessons[currentIndex + 1]
       : null;
 
-  // Muat status submission jika modul saat ini punya tugas
+  // Muat status submission jika modul saat ini punya tugas (hanya untuk siswa)
   useEffect(() => {
     let isMounted = true;
     const loadSubmission = async () => {
-      if (!user?.id || !currentLesson?.id || !currentLesson?.has_task) {
+      if (
+        !user?.id ||
+        isTeacherPreview ||
+        !currentLesson?.id ||
+        !currentLesson?.has_task
+      ) {
         setSubmission(null);
         setRepoUrl("");
         setSubmissionFileUrl("");
@@ -165,7 +172,7 @@ export default function ClassroomPage() {
     return () => {
       isMounted = false;
     };
-  }, [user?.id, currentLesson?.id, currentLesson?.has_task]);
+  }, [user?.id, isTeacherPreview, currentLesson?.id, currentLesson?.has_task]);
 
   if (loading) {
     return (
@@ -188,7 +195,7 @@ export default function ClassroomPage() {
 
   const canAccessCurrentLesson =
     currentLesson.is_free_preview ||
-    (isAuthenticated && (isEnrolled || isAdmin || isStaff));
+    (isAuthenticated && (isEnrolled || isTeacherPreview));
 
   if (!canAccessCurrentLesson) {
     return (
@@ -231,6 +238,8 @@ export default function ClassroomPage() {
   const allowFile = taskMode === "both" || taskMode === "file";
 
   const handleMarkCompleteAndNext = async () => {
+    if (isTeacherPreview) return;
+
     if (!isAuthenticated) {
       navigate("/login");
       return;
@@ -266,6 +275,7 @@ export default function ClassroomPage() {
   };
 
   const handleStudentFileUpload = async (e) => {
+    if (isTeacherPreview) return;
     const file = e.target.files?.[0];
     if (!file || !user?.id) return;
 
@@ -303,7 +313,7 @@ export default function ClassroomPage() {
 
   const handleSubmitTask = async (e) => {
     e.preventDefault();
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isTeacherPreview) return;
 
     const hasLink = Boolean(repoUrl.trim());
     const hasFile = Boolean(submissionFileUrl.trim());
@@ -355,11 +365,13 @@ export default function ClassroomPage() {
       <aside className="lg:col-span-4 xl:col-span-3">
         <div className="sticky top-20 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
           <Link
-            to={`/kelas/${course.slug}`}
+            to={isTeacherPreview ? "/ruang-pengajar" : `/kelas/${course.slug}`}
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Silabus Kelas</span>
+            <span>
+              {isTeacherPreview ? "Kembali ke Ruang Pengajar" : "Silabus Kelas"}
+            </span>
           </Link>
 
           <h2 className="mt-2 text-sm font-bold leading-snug">{course.title}</h2>
@@ -373,10 +385,10 @@ export default function ClassroomPage() {
                 <ul className="mt-2 space-y-1">
                   {ch.lessons.map((les) => {
                     const active = les.id === currentLesson.id;
-                    const done = completedIds.has(les.id);
+                    const done = !isTeacherPreview && completedIds.has(les.id);
                     const unlocked =
                       les.is_free_preview ||
-                      (isAuthenticated && (isEnrolled || isAdmin || isStaff));
+                      (isAuthenticated && (isEnrolled || isTeacherPreview));
 
                     return (
                       <li key={les.id}>
@@ -414,6 +426,31 @@ export default function ClassroomPage() {
 
       {/* AREA UTAMA MATERI */}
       <div className="space-y-6 lg:col-span-8 xl:col-span-9">
+        {/* 1. BANNER MODE PRATINJAU PENGAJAR / ADMIN */}
+        {isTeacherPreview && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/35 bg-sky-500/10 px-5 py-3.5 text-xs">
+            <div className="flex items-start gap-2.5">
+              <Eye className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+              <div>
+                <p className="font-bold text-sky-300">
+                  Mode Pratinjau Pengajar / Admin (View Only)
+                </p>
+                <p className="mt-0.5 text-[var(--text-secondary)]">
+                  Kamu sedang meninjau tampilan modul sebagaimana dilihat oleh
+                  peserta kelas. Progres penyelesaian materi tidak dicatat.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/ruang-pengajar"
+              className="shrink-0 rounded-full border border-sky-400/40 bg-sky-500/20 px-4 py-1.5 font-bold text-sky-200 transition hover:bg-sky-500/30"
+            >
+              Ke Ruang Pengajar
+            </Link>
+          </div>
+        )}
+
         <article className="animate-impeccable-rise rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
           {currentLesson.thumbnail_url && (
             <div className="mb-6 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-black/20">
@@ -499,7 +536,7 @@ export default function ClassroomPage() {
           onPassed={(passed) => setQuizPassed(passed)}
         />
 
-        {/* Form Tugas Praktik (Mendukung Link URL dan/atau Upload File) */}
+        {/* 3. FORM TUGAS PRAKTIK (MODE VIEW ONLY UNTUK PENGAJAR/ADMIN) */}
         {currentLesson.has_task && (
           <section className="rounded-2xl border border-amber-500/35 bg-[var(--bg-surface)] p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -510,26 +547,32 @@ export default function ClassroomPage() {
                 </h2>
               </div>
 
-              {submission && (
-                <div className="flex items-center gap-2">
-                  {hasScore && (
-                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
-                      Nilai: {submission.score}/100
-                    </span>
-                  )}
+              {isTeacherPreview ? (
+                <span className="rounded-full bg-sky-500/15 px-3 py-1 text-[11px] font-semibold text-sky-300">
+                  Pratinjau Form Tugas Peserta
+                </span>
+              ) : (
+                submission && (
+                  <div className="flex items-center gap-2">
+                    {hasScore && (
+                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                        Nilai: {submission.score}/100
+                      </span>
+                    )}
 
-                  <span
-                    className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-                      submission.status === "reviewed"
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                    }`}
-                  >
-                    {submission.status === "reviewed"
-                      ? "Sudah Direview Pengajar"
-                      : "Menunggu Review"}
-                  </span>
-                </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                        submission.status === "reviewed"
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
+                      {submission.status === "reviewed"
+                        ? "Sudah Direview Pengajar"
+                        : "Menunggu Review"}
+                    </span>
+                  </div>
+                )
               )}
             </div>
 
@@ -539,7 +582,7 @@ export default function ClassroomPage() {
               </p>
             )}
 
-            {(submission?.feedback || hasScore) && (
+            {!isTeacherPreview && (submission?.feedback || hasScore) && (
               <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-bold text-emerald-800 dark:text-emerald-300">
@@ -568,11 +611,12 @@ export default function ClassroomPage() {
                   </label>
                   <input
                     type="url"
+                    disabled={isTeacherPreview}
                     required={taskMode === "link"}
                     value={repoUrl}
                     onChange={(e) => setRepoUrl(e.target.value)}
                     placeholder="https://github.com/username/proyek atau https://..."
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
               )}
@@ -585,7 +629,7 @@ export default function ClassroomPage() {
                     {taskMode === "both" ? "(Opsional jika isi link)" : "*"}
                   </label>
 
-                  {submissionFileUrl ? (
+                  {submissionFileUrl && !isTeacherPreview ? (
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs">
                       <a
                         href={submissionFileUrl}
@@ -612,7 +656,13 @@ export default function ClassroomPage() {
                       </button>
                     </div>
                   ) : (
-                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3.5 text-xs font-semibold transition hover:border-amber-500">
+                    <label
+                      className={`flex items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3.5 text-xs font-semibold transition ${
+                        isTeacherPreview
+                          ? "cursor-not-allowed opacity-60"
+                          : "cursor-pointer hover:border-amber-500"
+                      }`}
+                    >
                       <Upload className="h-4 w-4 text-amber-400" />
                       <span>
                         {uploadingTaskFile
@@ -621,7 +671,7 @@ export default function ClassroomPage() {
                       </span>
                       <input
                         type="file"
-                        disabled={uploadingTaskFile}
+                        disabled={isTeacherPreview || uploadingTaskFile}
                         onChange={handleStudentFileUpload}
                         className="hidden"
                       />
@@ -636,32 +686,39 @@ export default function ClassroomPage() {
                 </label>
                 <input
                   type="text"
+                  disabled={isTeacherPreview}
                   value={taskNotes}
                   onChange={(e) => setTaskNotes(e.target.value)}
                   placeholder="Tuliskan keterangan tambahan bila perlu..."
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={submittingTask || uploadingTaskFile}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
-              >
-                <Send className="h-3.5 w-3.5" />
-                <span>
-                  {submittingTask
-                    ? "Mengirim..."
-                    : submission
-                      ? "Perbarui Pengumpulan Tugas"
-                      : "Kumpulkan Tugas"}
-                </span>
-              </button>
+              {isTeacherPreview ? (
+                <p className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-[11px] text-[var(--text-secondary)]">
+                  Pengumpulan tugas hanya aktif untuk peserta kelas.
+                </p>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={submittingTask || uploadingTaskFile}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>
+                    {submittingTask
+                      ? "Mengirim..."
+                      : submission
+                        ? "Perbarui Pengumpulan Tugas"
+                        : "Kumpulkan Tugas"}
+                  </span>
+                </button>
+              )}
             </form>
           </section>
         )}
 
-        {/* Navigasi Prev / Tandai Selesai & Next */}
+        {/* 2. NAVIGASI BAWAH (TANPA TOMBOL SELESAIKAN KELAS UNTUK PENGAJAR/ADMIN) */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
           {prevLesson ? (
             <Link
@@ -675,35 +732,54 @@ export default function ClassroomPage() {
             <div />
           )}
 
-          <button
-            type="button"
-            disabled={marking || !canCompleteLesson}
-            onClick={handleMarkCompleteAndNext}
-            title={
-              !canCompleteLesson
-                ? `Lulus kuis evaluasi modul (skor minimal ${requiredQuizScore}%) terlebih dahulu`
-                : undefined
-            }
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>
-              {marking
-                ? "Menyimpan..."
-                : !canCompleteLesson
-                  ? "Lulus Kuis Dulu untuk Lanjut"
-                  : isCompleted
-                    ? nextLesson
-                      ? "Sudah Selesai · Lanjut Modul Berikutnya"
-                      : "Selesai · Ke Dashboard"
-                    : nextLesson
-                      ? "Tandai Selesai & Lanjut"
-                      : "Tandai Selesai & Selesaikan Kelas"}
-            </span>
-            {nextLesson && canCompleteLesson && (
-              <ArrowRight className="h-3.5 w-3.5" />
-            )}
-          </button>
+          {isTeacherPreview ? (
+            nextLesson ? (
+              <Link
+                to={`/belajar/${course.slug}/${nextLesson.slug}`}
+                className="inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-2.5 text-xs font-bold text-stone-950 transition hover:bg-amber-400"
+              >
+                <span>Lanjut Modul Berikutnya</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <Link
+                to="/ruang-pengajar"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-5 py-2.5 text-xs font-bold transition hover:border-amber-500/50"
+              >
+                <span>Selesai Pratinjau · Kembali ke Ruang Pengajar</span>
+              </Link>
+            )
+          ) : (
+            <button
+              type="button"
+              disabled={marking || !canCompleteLesson}
+              onClick={handleMarkCompleteAndNext}
+              title={
+                !canCompleteLesson
+                  ? `Lulus kuis evaluasi modul (skor minimal ${requiredQuizScore}%) terlebih dahulu`
+                  : undefined
+              }
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>
+                {marking
+                  ? "Menyimpan..."
+                  : !canCompleteLesson
+                    ? "Lulus Kuis Dulu untuk Lanjut"
+                    : isCompleted
+                      ? nextLesson
+                        ? "Sudah Selesai · Lanjut Modul Berikutnya"
+                        : "Selesai · Ke Dashboard"
+                      : nextLesson
+                        ? "Tandai Selesai & Lanjut"
+                        : "Tandai Selesai & Selesaikan Kelas"}
+              </span>
+              {nextLesson && canCompleteLesson && (
+                <ArrowRight className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
