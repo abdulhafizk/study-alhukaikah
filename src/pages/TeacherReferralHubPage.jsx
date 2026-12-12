@@ -413,16 +413,21 @@ export default function TeacherReferralHubPage() {
       )}
 
       {!activeCourse ? (
-        <TeacherCourseGrid
-          myCourses={myCourses}
-          enrollments={enrollments}
-          submissions={submissions}
-          loadingPage={loadingPage}
-          isAdmin={isAdmin}
-          onOpenCourseRoom={openCourseRoom}
-        />
+        <div key="course-grid" className="animate-impeccable-content">
+          <TeacherCourseGrid
+            myCourses={myCourses}
+            enrollments={enrollments}
+            submissions={submissions}
+            loadingPage={loadingPage}
+            isAdmin={isAdmin}
+            onOpenCourseRoom={openCourseRoom}
+          />
+        </div>
       ) : (
-        <div className="space-y-6">
+        <div
+          key={`course-room-${selectedCourseId}`}
+          className="animate-impeccable-content space-y-6"
+        >
           <CourseRoomHeader
             course={activeCourse}
             studentCount={courseStudents.length}
@@ -432,6 +437,7 @@ export default function TeacherReferralHubPage() {
             onBack={() => setSelectedCourseId(null)}
           />
 
+          <div key={activeCourseTab} className="animate-impeccable-content">
           {activeCourseTab === "forum" && (
             <CourseForumTab
               course={activeCourse}
@@ -468,6 +474,7 @@ export default function TeacherReferralHubPage() {
               students={courseStudents}
             />
           )}
+          </div>
         </div>
       )}
     </div>

@@ -120,6 +120,23 @@
     text-underline-offset: 0.22em;
   }
 
+  button,
+  a,
+  [role="button"],
+  input,
+  textarea,
+  select {
+    transition-property:
+      color,
+      background-color,
+      border-color,
+      box-shadow,
+      transform,
+      opacity;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent-gold);
     outline-offset: 2px;
@@ -163,6 +180,17 @@
   }
 }
 
+@keyframes impeccable-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes impeccable-modal-enter {
   from {
     opacity: 0;
@@ -193,6 +221,10 @@
   animation: impeccable-page-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-impeccable-content {
+  animation: impeccable-content-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .animate-impeccable-modal {
   animation: impeccable-modal-enter 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -205,8 +237,15 @@
   body,
   .animate-impeccable-rise,
   .animate-impeccable-page,
+  .animate-impeccable-content,
   .animate-impeccable-modal,
-  .animate-impeccable-backdrop {
+  .animate-impeccable-backdrop,
+  button,
+  a,
+  [role="button"],
+  input,
+  textarea,
+  select {
     animation: none !important;
     transition: none !important;
   }

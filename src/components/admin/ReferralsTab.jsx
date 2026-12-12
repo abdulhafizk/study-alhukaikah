@@ -717,11 +717,11 @@ export default function ReferralsTab({
       {isModalOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-[999] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            className="animate-impeccable-backdrop fixed inset-0 z-[999] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
             onClick={() => !saving && setIsModalOpen(false)}
           >
             <div
-              className="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl dark:border-white/10 dark:bg-[#111216]"
+              className="animate-impeccable-modal flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-2xl dark:border-white/10 dark:bg-[#111216]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-6 py-4 dark:border-white/10">

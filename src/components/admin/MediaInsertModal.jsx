@@ -115,11 +115,11 @@ export default function MediaInsertModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="animate-impeccable-backdrop fixed inset-0 z-[1000] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={() => !uploading && onClose?.()}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl dark:border-white/10 dark:bg-[#111216]"
+        className="animate-impeccable-modal w-full max-w-md overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl dark:border-white/10 dark:bg-[#111216]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 dark:border-white/10">

@@ -179,11 +179,11 @@ export default function CoverImageUploader({ value, onChange, flash }) {
       {rawImageSrc &&
         createPortal(
           <div
-            className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            className="animate-impeccable-backdrop fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
             onClick={() => !uploading && setRawImageSrc(null)}
           >
             <div
-              className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/10 bg-[#111216] p-6 text-white shadow-2xl"
+              className="animate-impeccable-modal w-full max-w-lg overflow-hidden rounded-3xl border border-white/10 bg-[#111216] p-6 text-white shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-3.5">

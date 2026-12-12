@@ -273,6 +273,10 @@ let query = supabase
           </div>
         )}
 
+      <div
+        key={`${activeTab}-${billingSubTab}`}
+        className="animate-impeccable-content"
+      >
         {activeTab === "curriculum" && (
           <CurriculumTab
             courses={courses}
@@ -368,6 +372,7 @@ let query = supabase
             flash={flash}
           />
         )}
+        </div>
       </div>
 
       <DeleteCourseModal
