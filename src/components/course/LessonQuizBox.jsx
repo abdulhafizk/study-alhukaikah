@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, XCircle, HelpCircle, RotateCcw } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 
-export default function LessonQuizBox({ lessonId, onPassed }) {
+export default function LessonQuizBox({ lessonId, minScore = 70, onPassed }) {
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -47,7 +47,7 @@ export default function LessonQuizBox({ lessonId, onPassed }) {
     (q) => answers[q.id] === q.correct_index
   ).length;
   const scorePercent = Math.round((correctCount / questions.length) * 100);
-  const passed = scorePercent >= 70;
+  const passed = scorePercent >= minScore;
 
   const handleCheckAnswers = () => {
     if (Object.keys(answers).length < questions.length) {
@@ -70,7 +70,7 @@ export default function LessonQuizBox({ lessonId, onPassed }) {
         <div className="flex items-center gap-2">
           <HelpCircle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
           <h2 className="text-xs font-bold uppercase tracking-[0.18em]">
-            Kuis Evaluasi Modul ({questions.length} Soal)
+            Kuis Evaluasi Modul ({questions.length} Soal · KKM {minScore}%)
           </h2>
         </div>
 
@@ -82,7 +82,7 @@ export default function LessonQuizBox({ lessonId, onPassed }) {
                 : "bg-red-500/15 text-red-700 dark:text-red-300"
             }`}
           >
-            Skor: {scorePercent}% ({passed ? "Lulus" : "Minimal 70%"})
+            Skor: {scorePercent}% ({passed ? "Lulus" : `Minimal ${minScore}%`})
           </span>
         )}
       </div>

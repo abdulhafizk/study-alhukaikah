@@ -17,11 +17,17 @@ import {
   ClipboardCheck,
   CheckCircle2,
   Check,
+  Upload,
+  Paperclip,
+  PlaySquare,
+  Image as ImageIcon,
+  Award,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { formatRupiah } from "../../utils/billing";
 import RichTextEditor from "./RichTextEditor";
 import ConfirmDialog from "../ui/ConfirmDialog";
+import CoverImageUploader from "./CoverImageUploader";
 
 function slugify(text) {
   return text
@@ -32,7 +38,14 @@ function slugify(text) {
     .replace(/-+/g, "-");
 }
 
-// Helper mengambil koordinat layar persis di posisi kursor ketik (caret)
+function extractYouTubeEmbedUrl(url) {
+  if (!url) return null;
+  const match = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  return match ? `https://www.youtube.com/embed/${match[1]}` : null;
+}
+
 function getCaretScreenCoordinates(fallbackPos) {
   const sel = window.getSelection();
   if (sel && sel.rangeCount > 0) {
@@ -50,7 +63,6 @@ function getCaretScreenCoordinates(fallbackPos) {
     }
   }
 
-  // Fallback jika fokus berada di <input> / <textarea> biasa atau mouse terakhir
   const activeEl = document.activeElement;
   if (activeEl && activeEl !== document.body) {
     const rect = activeEl.getBoundingClientRect();
@@ -85,16 +97,24 @@ export default function CourseWorkspace({
   const [targetChapterId, setTargetChapterId] = useState("");
   const [editingLessonId, setEditingLessonId] = useState(null);
   const [lessonTitle, setLessonTitle] = useState("");
+  const [lessonThumbnail, setLessonThumbnail] = useState("");
   const [lessonVideo, setLessonVideo] = useState("");
   const [lessonContent, setLessonContent] = useState("");
   const [lessonPreview, setLessonPreview] = useState(false);
   const [lessonHasTask, setLessonHasTask] = useState(false);
+  const [lessonTaskType, setLessonTaskType] = useState("both"); // "both" | "file" | "link"
   const [lessonTaskInstruction, setLessonTaskInstruction] = useState("");
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [attachmentName, setAttachmentName] = useState("");
+  const [minQuizScore, setMinQuizScore] = useState(70);
+
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [savingLesson, setSavingLesson] = useState(false);
 
   // Floating Pill "Sudah di-save" tepat di sebelah kursor
-  const [cursorToast, setCursorToast] = useState(null); // { id, x, y, text }
+  const [cursorToast, setCursorToast] = useState(null);
   const lastMousePos = useRef({ x: 400, y: 260 });
 
   // State Kuis Modul
@@ -122,7 +142,7 @@ export default function CourseWorkspace({
     }
   }, [course, targetChapterId]);
 
-  const triggerCursorSavedToast = useCallback((label = "Yey, Berhasil di-save ✓") => {
+  const triggerCursorSavedToast = useCallback((label = "Sudah di-save ✓") => {
     const coords = getCaretScreenCoordinates(lastMousePos.current);
     const id = Date.now();
     setCursorToast({ id, x: coords.x, y: coords.y, text: label });
@@ -151,11 +171,16 @@ export default function CourseWorkspace({
     if (chapterId) setTargetChapterId(chapterId);
     setEditingLessonId(null);
     setLessonTitle("");
+    setLessonThumbnail("");
     setLessonVideo("");
     setLessonContent("");
     setLessonPreview(false);
     setLessonHasTask(false);
+    setLessonTaskType("both");
     setLessonTaskInstruction("");
+    setAttachmentUrl("");
+    setAttachmentName("");
+    setMinQuizScore(70);
     setQuizzes([]);
     setQuizQuestion("");
     setQuizOptions(["", "", "", ""]);
@@ -163,6 +188,72 @@ export default function CourseWorkspace({
     setQuizExplanation("");
     setEditorTab("content");
     setIsDirty(false);
+  };
+
+  // --- HANDLER UPLOAD VIDEO & LAMPIRAN MODUL ---
+  const handleDirectVideoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingVideo(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const filePath = `videos/vid-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 7)}.${ext}`;
+
+      const { error } = await supabase.storage
+        .from("course-media")
+        .upload(filePath, file, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: pub } = supabase.storage
+        .from("course-media")
+        .getPublicUrl(filePath);
+
+      setLessonVideo(pub.publicUrl);
+      setIsDirty(true);
+      flash?.("File video berhasil diunggah.");
+    } catch (err) {
+      flash?.("Gagal mengunggah video: " + err.message, "error");
+    } finally {
+      setUploadingVideo(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleAttachmentUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingAttachment(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const filePath = `attachments/att-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 7)}.${ext}`;
+
+      const { error } = await supabase.storage
+        .from("course-media")
+        .upload(filePath, file, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: pub } = supabase.storage
+        .from("course-media")
+        .getPublicUrl(filePath);
+
+      setAttachmentUrl(pub.publicUrl);
+      setAttachmentName(file.name);
+      setIsDirty(true);
+      flash?.("File lampiran modul berhasil diunggah.");
+    } catch (err) {
+      flash?.("Gagal mengunggah lampiran: " + err.message, "error");
+    } finally {
+      setUploadingAttachment(false);
+      e.target.value = "";
+    }
   };
 
   // --- HANDLER BAB ---
@@ -208,11 +299,16 @@ export default function CourseWorkspace({
     setTargetChapterId(chapterId);
     setEditingLessonId(lesson.id);
     setLessonTitle(lesson.title);
+    setLessonThumbnail(lesson.thumbnail_url || "");
     setLessonVideo(lesson.video_url || "");
     setLessonContent(lesson.content_md || "");
     setLessonPreview(Boolean(lesson.is_free_preview));
     setLessonHasTask(Boolean(lesson.has_task));
+    setLessonTaskType(lesson.task_submission_type || "both");
     setLessonTaskInstruction(lesson.task_instruction || "");
+    setAttachmentUrl(lesson.attachment_url || "");
+    setAttachmentName(lesson.attachment_name || "");
+    setMinQuizScore(lesson.min_quiz_score ?? 70);
     setIsDirty(false);
     await fetchLessonQuizzes(lesson.id);
   };
@@ -248,11 +344,16 @@ export default function CourseWorkspace({
         chapter_id: targetChapterId,
         title: lessonTitle.trim(),
         slug: slugify(lessonTitle),
+        thumbnail_url: lessonThumbnail.trim() || null,
         video_url: lessonVideo.trim() || null,
         content_md: lessonContent,
         is_free_preview: lessonPreview,
         has_task: lessonHasTask,
+        task_submission_type: lessonHasTask ? lessonTaskType : "both",
         task_instruction: lessonHasTask ? lessonTaskInstruction.trim() : null,
+        attachment_url: attachmentUrl.trim() || null,
+        attachment_name: attachmentName.trim() || null,
+        min_quiz_score: Number(minQuizScore) || 70,
       };
 
       if (editingLessonId) {
@@ -267,7 +368,7 @@ export default function CourseWorkspace({
         }
         setIsDirty(false);
         if (viaShortcut) {
-          triggerCursorSavedToast("Yey, Berhasil di-save ✓");
+          triggerCursorSavedToast("Sudah di-save ✓");
         } else {
           flash?.("Perubahan modul berhasil disimpan.");
         }
@@ -301,11 +402,16 @@ export default function CourseWorkspace({
       targetChapterId,
       lessonTitle,
       course?.chapters,
+      lessonThumbnail,
       lessonVideo,
       lessonContent,
       lessonPreview,
       lessonHasTask,
+      lessonTaskType,
       lessonTaskInstruction,
+      attachmentUrl,
+      attachmentName,
+      minQuizScore,
       editingLessonId,
       flash,
       fetchLessonQuizzes,
@@ -314,7 +420,6 @@ export default function CourseWorkspace({
     ]
   );
 
-  // Shortcut Keyboard Ctrl+S / Cmd+S
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -439,6 +544,8 @@ export default function CourseWorkspace({
       flash?.("Soal kuis dihapus.");
     }
   };
+
+  const youtubeEmbed = extractYouTubeEmbedUrl(lessonVideo);
 
   return (
     <div className="space-y-5">
@@ -665,7 +772,7 @@ export default function CourseWorkspace({
             </div>
           ) : (
             <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-              {/* BAR ATAS STUDIO: SUB-TAB + INDIKATOR SIMPAN + TOMBOL SIMPAN */}
+              {/* BAR ATAS STUDIO */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
@@ -705,7 +812,7 @@ export default function CourseWorkspace({
                       }`}
                     >
                       <ClipboardCheck className="h-3.5 w-3.5" />
-                      <span>Tugas & Video</span>
+                      <span>Media & Tugas</span>
                     </button>
                   </div>
 
@@ -809,9 +916,41 @@ export default function CourseWorkspace({
                 </form>
               )}
 
-              {/* SUB-TAB 2: KUIS PILIHAN GANDA */}
+              {/* SUB-TAB 2: KUIS PILIHAN GANDA + KKM */}
               {editorTab === "quiz" && (
                 <div className="mt-5 space-y-5">
+                  {/* Pengaturan Nilai Minimum Lulus (KKM) */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <Award className="h-4 w-4 text-amber-400" />
+                      <div>
+                        <p className="font-bold">Nilai Minimum Lulus (KKM)</p>
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          Skor minimal agar peserta dinyatakan lulus kuis modul
+                          ini.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={minQuizScore}
+                        onChange={(e) => {
+                          setMinQuizScore(Number(e.target.value));
+                          setIsDirty(true);
+                        }}
+                        className="w-20 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-center font-bold focus:border-amber-500 focus:outline-none"
+                      />
+                      <span className="font-bold text-[var(--text-secondary)]">
+                        %
+                      </span>
+                    </div>
+                  </div>
+
                   {!editingLessonId ? (
                     <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-8 text-center text-xs text-[var(--text-secondary)]">
                       Simpan modul materi terlebih dahulu sebelum menambahkan
@@ -912,76 +1051,209 @@ export default function CourseWorkspace({
                 </div>
               )}
 
-              {/* SUB-TAB 3: VIDEO UTAMA, PREVIEW & TUGAS PRAKTIK */}
+              {/* SUB-TAB 3: MEDIA, LAMPIRAN & TUGAS PRAKTIK */}
               {editorTab === "settings" && (
-                <div className="mt-5 space-y-4 text-xs">
-                  <div>
-                    <label className="mb-1.5 block font-semibold">
-                      Link Video Utama YouTube (Opsional)
-                    </label>
-                    <input
-                      type="url"
-                      value={lessonVideo}
-                      onChange={(e) => {
-                        setLessonVideo(e.target.value);
-                        setIsDirty(true);
-                      }}
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
-                    />
+                <div className="mt-5 grid gap-5 text-xs lg:grid-cols-2">
+                  {/* KOLOM KIRI: UPLOAD GAMBAR BANNER & LAMPIRAN MODUL */}
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                      <label className="mb-2 flex items-center gap-1.5 font-bold">
+                        <ImageIcon className="h-3.5 w-3.5 text-amber-400" />
+                        <span>Gambar Banner / Ilustrasi Modul (Opsional)</span>
+                      </label>
+                      <CoverImageUploader
+                        value={lessonThumbnail}
+                        onChange={(url) => {
+                          setLessonThumbnail(url);
+                          setIsDirty(true);
+                        }}
+                        flash={flash}
+                      />
+                    </div>
+
+                    {/* UPLOAD FILE LAMPIRAN MODUL (PDF / ZIP / SLIDE) */}
+                    <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                      <label className="mb-1.5 flex items-center gap-1.5 font-bold">
+                        <Paperclip className="h-3.5 w-3.5 text-sky-400" />
+                        <span>File Lampiran / Handout Modul (Opsional)</span>
+                      </label>
+                      <p className="mb-3 text-[11px] text-[var(--text-secondary)]">
+                        Unggah slide presentasi, modul PDF, atau starter code
+                        (.zip) agar bisa diunduh peserta.
+                      </p>
+
+                      {attachmentUrl ? (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5">
+                          <a
+                            href={attachmentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="truncate font-semibold text-sky-300 underline"
+                          >
+                            {attachmentName || "Lampiran Modul"}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAttachmentUrl("");
+                              setAttachmentName("");
+                              setIsDirty(true);
+                            }}
+                            className="shrink-0 cursor-pointer text-rose-400 hover:text-rose-300"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 font-semibold transition hover:border-sky-400">
+                          <Upload className="h-3.5 w-3.5 text-sky-400" />
+                          <span>
+                            {uploadingAttachment
+                              ? "Mengunggah lampiran..."
+                              : "Pilih File PDF / ZIP / PPTX"}
+                          </span>
+                          <input
+                            type="file"
+                            accept=".pdf,.zip,.rar,.ppt,.pptx,.doc,.docx"
+                            disabled={uploadingAttachment}
+                            onChange={handleAttachmentUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                    </div>
                   </div>
 
-                  <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-                    <div>
-                      <p className="font-bold">Gratis Pratinjau (Free Preview)</p>
-                      <p className="text-[11px] text-[var(--text-secondary)]">
-                        Calon peserta dapat membaca modul ini sebelum mendaftar
-                        kelas.
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={lessonPreview}
-                      onChange={(e) => {
-                        setLessonPreview(e.target.checked);
-                        setIsDirty(true);
-                      }}
-                    />
-                  </label>
+                  {/* KOLOM KANAN: VIDEO UTAMA, PREVIEW & TUGAS */}
+                  <div className="space-y-4">
+                    {/* VIDEO UTAMA + LIVE PREVIEW */}
+                    <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-1.5 font-bold">
+                          <PlaySquare className="h-4 w-4 text-red-500" />
+                          <span>Video Utama Modul (Opsional)</span>
+                        </label>
 
-                  <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-                    <label className="flex cursor-pointer items-center justify-between">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold hover:border-amber-500">
+                          <Upload className="h-3 w-3 text-amber-400" />
+                          <span>
+                            {uploadingVideo ? "Mengunggah..." : "Upload MP4"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm"
+                            disabled={uploadingVideo}
+                            onChange={handleDirectVideoUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      <input
+                        type="url"
+                        value={lessonVideo}
+                        onChange={(e) => {
+                          setLessonVideo(e.target.value);
+                          setIsDirty(true);
+                        }}
+                        placeholder="https://www.youtube.com/watch?v=... atau URL .mp4"
+                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
+                      />
+
+                      {youtubeEmbed && (
+                        <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)]">
+                          <iframe
+                            src={youtubeEmbed}
+                            title="Pratinjau Video Modul"
+                            className="aspect-video w-full"
+                            allowFullScreen
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* FREE PREVIEW */}
+                    <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                       <div>
                         <p className="font-bold">
-                          Sertakan Tugas Pengumpulan Link Repo / Demo
+                          Gratis Pratinjau (Free Preview)
                         </p>
                         <p className="text-[11px] text-[var(--text-secondary)]">
-                          Peserta diminta mengirimkan link GitHub atau demo
-                          proyek untuk direview guru.
+                          Calon peserta dapat membaca modul ini sebelum
+                          mendaftar kelas.
                         </p>
                       </div>
                       <input
                         type="checkbox"
-                        checked={lessonHasTask}
+                        checked={lessonPreview}
                         onChange={(e) => {
-                          setLessonHasTask(e.target.checked);
+                          setLessonPreview(e.target.checked);
                           setIsDirty(true);
                         }}
                       />
                     </label>
 
-                    {lessonHasTask && (
-                      <textarea
-                        rows={3}
-                        value={lessonTaskInstruction}
-                        onChange={(e) => {
-                          setLessonTaskInstruction(e.target.value);
-                          setIsDirty(true);
-                        }}
-                        placeholder="Tuliskan instruksi lengkap tugas praktik di sini..."
-                        className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
-                      />
-                    )}
+                    {/* TUGAS PRAKTIK */}
+                    <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                      <label className="flex cursor-pointer items-center justify-between">
+                        <div>
+                          <p className="font-bold">
+                            Sertakan Tugas Praktik Modul
+                          </p>
+                          <p className="text-[11px] text-[var(--text-secondary)]">
+                            Peserta dapat mengumpulkan tugas melalui link
+                            repo/demo atau unggah file langsung.
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={lessonHasTask}
+                          onChange={(e) => {
+                            setLessonHasTask(e.target.checked);
+                            setIsDirty(true);
+                          }}
+                        />
+                      </label>
+
+                      {lessonHasTask && (
+                        <div className="space-y-3 pt-1">
+                          <div>
+                            <label className="mb-1 block text-[11px] font-semibold text-[var(--text-secondary)]">
+                              Metode Pengumpulan Siswa
+                            </label>
+                            <select
+                              value={lessonTaskType}
+                              onChange={(e) => {
+                                setLessonTaskType(e.target.value);
+                                setIsDirty(true);
+                              }}
+                              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs focus:border-amber-500 focus:outline-none"
+                            >
+                              <option value="both">
+                                Link URL atau Upload File (Keduanya)
+                              </option>
+                              <option value="file">
+                                Hanya Upload File (PDF / ZIP / Gambar / Dokumen)
+                              </option>
+                              <option value="link">
+                                Hanya Link Repo / Demo URL
+                              </option>
+                            </select>
+                          </div>
+
+                          <textarea
+                            rows={3}
+                            value={lessonTaskInstruction}
+                            onChange={(e) => {
+                              setLessonTaskInstruction(e.target.value);
+                              setIsDirty(true);
+                            }}
+                            placeholder="Tuliskan instruksi lengkap tugas praktik di sini..."
+                            className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs focus:border-amber-500 focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

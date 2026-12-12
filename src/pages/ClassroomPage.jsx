@@ -5,9 +5,13 @@ import {
   ArrowRight,
   CheckCircle2,
   Circle,
+  Download,
   FileCode2,
   Lock,
+  Paperclip,
   Send,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
@@ -17,7 +21,7 @@ import LessonQuizBox from "../components/course/LessonQuizBox";
 function getYoutubeEmbedUrl(url) {
   if (!url) return null;
   const match = url.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
   );
   return match ? `https://www.youtube.com/embed/${match[1]}` : null;
 }
@@ -33,12 +37,15 @@ export default function ClassroomPage() {
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
 
-  // Status kelulusan kuis modul saat ini (true jika tidak ada kuis atau skor >= 70%)
+  // Status kelulusan kuis modul saat ini
   const [quizPassed, setQuizPassed] = useState(true);
 
-  // State Tugas Praktik
+  // State Tugas Praktik (Link + Upload File)
   const [submission, setSubmission] = useState(null);
   const [repoUrl, setRepoUrl] = useState("");
+  const [submissionFileUrl, setSubmissionFileUrl] = useState("");
+  const [submissionFileName, setSubmissionFileName] = useState("");
+  const [uploadingTaskFile, setUploadingTaskFile] = useState(false);
   const [taskNotes, setTaskNotes] = useState("");
   const [submittingTask, setSubmittingTask] = useState(false);
 
@@ -55,7 +62,7 @@ export default function ClassroomPage() {
           chapters (
             id, title, order_index,
             lessons (
-              id, slug, title, content_md, video_url, order_index, has_task, task_instruction, is_free_preview
+              id, slug, title, content_md, video_url, thumbnail_url, attachment_url, attachment_name, min_quiz_score, order_index, has_task, task_instruction, task_submission_type, is_free_preview
             )
           )
         `
@@ -133,6 +140,8 @@ export default function ClassroomPage() {
       if (!user?.id || !currentLesson?.id || !currentLesson?.has_task) {
         setSubmission(null);
         setRepoUrl("");
+        setSubmissionFileUrl("");
+        setSubmissionFileName("");
         setTaskNotes("");
         return;
       }
@@ -147,6 +156,8 @@ export default function ClassroomPage() {
       if (!isMounted) return;
       setSubmission(data || null);
       setRepoUrl(data?.repo_or_demo_url || "");
+      setSubmissionFileUrl(data?.file_url || "");
+      setSubmissionFileName(data?.file_name || "");
       setTaskNotes(data?.notes || "");
     };
 
@@ -175,7 +186,6 @@ export default function ClassroomPage() {
     );
   }
 
-  // Proteksi: harus terdaftar (atau admin/teacher) kecuali modul bertanda Pratinjau Gratis
   const canAccessCurrentLesson =
     currentLesson.is_free_preview ||
     (isAuthenticated && (isEnrolled || isAdmin || isStaff));
@@ -211,7 +221,14 @@ export default function ClassroomPage() {
 
   const isCompleted = completedIds.has(currentLesson.id);
   const embedUrl = getYoutubeEmbedUrl(currentLesson.video_url);
+  const directVideoUrl =
+    currentLesson.video_url && !embedUrl ? currentLesson.video_url : null;
+  const requiredQuizScore = currentLesson.min_quiz_score ?? 70;
   const canCompleteLesson = isCompleted || quizPassed;
+
+  const taskMode = currentLesson.task_submission_type || "both";
+  const allowLink = taskMode === "both" || taskMode === "link";
+  const allowFile = taskMode === "both" || taskMode === "file";
 
   const handleMarkCompleteAndNext = async () => {
     if (!isAuthenticated) {
@@ -221,7 +238,7 @@ export default function ClassroomPage() {
 
     if (!canCompleteLesson) {
       alert(
-        "Selesaikan kuis evaluasi modul ini dengan skor minimal 70% terlebih dahulu."
+        `Selesaikan kuis evaluasi modul ini dengan skor minimal ${requiredQuizScore}% terlebih dahulu.`
       );
       return;
     }
@@ -248,9 +265,59 @@ export default function ClassroomPage() {
     }
   };
 
+  const handleStudentFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !user?.id) return;
+
+    if (file.size > 25 * 1024 * 1024) {
+      alert("Ukuran file maksimal 25MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingTaskFile(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const safeName = `${user.id}-${currentLesson.id}-${Date.now()}.${ext}`;
+      const filePath = `submissions/${safeName}`;
+
+      const { error } = await supabase.storage
+        .from("course-media")
+        .upload(filePath, file, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: pub } = supabase.storage
+        .from("course-media")
+        .getPublicUrl(filePath);
+
+      setSubmissionFileUrl(pub.publicUrl);
+      setSubmissionFileName(file.name);
+    } catch (err) {
+      alert("Gagal mengunggah file tugas: " + err.message);
+    } finally {
+      setUploadingTaskFile(false);
+      e.target.value = "";
+    }
+  };
+
   const handleSubmitTask = async (e) => {
     e.preventDefault();
-    if (!isAuthenticated || !repoUrl.trim()) return;
+    if (!isAuthenticated) return;
+
+    const hasLink = Boolean(repoUrl.trim());
+    const hasFile = Boolean(submissionFileUrl.trim());
+
+    if (!hasLink && !hasFile) {
+      alert(
+        taskMode === "file"
+          ? "Silakan unggah file tugas terlebih dahulu."
+          : taskMode === "link"
+            ? "Silakan masukkan link URL tugas terlebih dahulu."
+            : "Masukkan link URL tugas atau unggah file tugas terlebih dahulu."
+      );
+      return;
+    }
 
     setSubmittingTask(true);
     const { data, error } = await supabase
@@ -259,7 +326,9 @@ export default function ClassroomPage() {
         {
           user_id: user.id,
           lesson_id: currentLesson.id,
-          repo_or_demo_url: repoUrl.trim(),
+          repo_or_demo_url: repoUrl.trim() || null,
+          file_url: submissionFileUrl.trim() || null,
+          file_name: submissionFileName.trim() || null,
           notes: taskNotes.trim() || null,
           status: "pending",
           submitted_at: new Date().toISOString(),
@@ -343,6 +412,16 @@ export default function ClassroomPage() {
       {/* AREA UTAMA MATERI */}
       <div className="space-y-6 lg:col-span-8 xl:col-span-9">
         <article className="animate-impeccable-rise rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10">
+          {currentLesson.thumbnail_url && (
+            <div className="mb-6 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-black/20">
+              <img
+                src={currentLesson.thumbnail_url}
+                alt={currentLesson.title}
+                className="max-h-80 w-full object-cover"
+              />
+            </div>
+          )}
+
           <div className="border-b border-[var(--border-hairline)] pb-5">
             <h1 className="text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">
               {currentLesson.title}
@@ -363,20 +442,61 @@ export default function ClassroomPage() {
             </div>
           )}
 
+          {directVideoUrl && (
+            <div className="mt-6 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-black">
+              <video
+                src={directVideoUrl}
+                controls
+                playsInline
+                className="aspect-video w-full"
+              />
+            </div>
+          )}
+
           <div className="mt-6 leading-relaxed">
             <MarkdownRenderer
               content={currentLesson.content_md || "*Materi sedang disusun.*"}
             />
           </div>
+
+          {currentLesson.attachment_url && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 sm:p-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 text-sky-400">
+                  <Paperclip className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-sky-300">
+                    Lampiran / Materi Pendukung Modul
+                  </p>
+                  <p className="truncate text-xs text-[var(--text-secondary)]">
+                    {currentLesson.attachment_name || "File Lampiran Modul"}
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href={currentLesson.attachment_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={currentLesson.attachment_name || true}
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-stone-950 transition hover:bg-sky-400"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Unduh Lampiran</span>
+              </a>
+            </div>
+          )}
         </article>
 
-        {/* Kuis Evaluasi Modul (Otomatis muncul jika modul memiliki soal kuis) */}
+        {/* Kuis Evaluasi Modul */}
         <LessonQuizBox
           lessonId={currentLesson.id}
+          minScore={requiredQuizScore}
           onPassed={(passed) => setQuizPassed(passed)}
         />
 
-        {/* Form Tugas Praktik (Jika Modul Memiliki Tugas) */}
+        {/* Form Tugas Praktik (Mendukung Link URL dan/atau Upload File) */}
         {currentLesson.has_task && (
           <section className="rounded-2xl border border-amber-500/35 bg-[var(--bg-surface)] p-6 sm:p-8">
             <div className="flex items-center justify-between gap-2">
@@ -419,26 +539,94 @@ export default function ClassroomPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmitTask} className="mt-5 space-y-3">
-              <input
-                type="url"
-                required
-                value={repoUrl}
-                onChange={(e) => setRepoUrl(e.target.value)}
-                placeholder="Link GitHub Repo atau Live Demo (https://...)"
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none"
-              />
-              <input
-                type="text"
-                value={taskNotes}
-                onChange={(e) => setTaskNotes(e.target.value)}
-                placeholder="Catatan singkat untuk pengajar (opsional)"
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none"
-              />
+            <form onSubmit={handleSubmitTask} className="mt-5 space-y-3.5">
+              {allowLink && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[var(--text-secondary)]">
+                    Link GitHub Repo / Live Demo / Google Drive{" "}
+                    {taskMode === "both" ? "(Opsional jika upload file)" : "*"}
+                  </label>
+                  <input
+                    type="url"
+                    required={taskMode === "link"}
+                    value={repoUrl}
+                    onChange={(e) => setRepoUrl(e.target.value)}
+                    placeholder="https://github.com/username/proyek atau https://..."
+                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              {allowFile && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[var(--text-secondary)]">
+                    Upload File Hasil Tugas (PDF, ZIP, DOCX, Gambar, Kode · Maks
+                    25MB){" "}
+                    {taskMode === "both" ? "(Opsional jika isi link)" : "*"}
+                  </label>
+
+                  {submissionFileUrl ? (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs">
+                      <a
+                        href={submissionFileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-w-0 items-center gap-2 font-semibold text-amber-300 underline"
+                      >
+                        <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">
+                          {submissionFileName || "File Tugas Terunggah"}
+                        </span>
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSubmissionFileUrl("");
+                          setSubmissionFileName("");
+                        }}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-rose-400 hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Hapus</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3.5 text-xs font-semibold transition hover:border-amber-500">
+                      <Upload className="h-4 w-4 text-amber-400" />
+                      <span>
+                        {uploadingTaskFile
+                          ? "Mengunggah file tugas..."
+                          : "Pilih File Tugas dari Perangkat"}
+                      </span>
+                      <input
+                        type="file"
+                        disabled={uploadingTaskFile}
+                        onChange={handleStudentFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[var(--text-secondary)]">
+                  Catatan Singkat untuk Pengajar (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={taskNotes}
+                  onChange={(e) => setTaskNotes(e.target.value)}
+                  placeholder="Tuliskan keterangan tambahan bila perlu..."
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs focus:border-amber-600 focus:outline-none"
+                />
+              </div>
+
               <button
                 type="submit"
-                disabled={submittingTask}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 dark:bg-amber-400 dark:text-stone-950"
+                disabled={submittingTask || uploadingTaskFile}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50 dark:bg-amber-400 dark:text-stone-950"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>
@@ -473,7 +661,7 @@ export default function ClassroomPage() {
             onClick={handleMarkCompleteAndNext}
             title={
               !canCompleteLesson
-                ? "Lulus kuis evaluasi modul (skor minimal 70%) terlebih dahulu"
+                ? `Lulus kuis evaluasi modul (skor minimal ${requiredQuizScore}%) terlebih dahulu`
                 : undefined
             }
             className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"

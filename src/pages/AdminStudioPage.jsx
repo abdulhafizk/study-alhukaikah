@@ -51,7 +51,7 @@ export default function AdminStudioPage() {
     if (!user?.id) return;
     setLoading(true);
 
-    let query = supabase
+let query = supabase
       .from("courses")
       .select(
         `
@@ -61,7 +61,7 @@ export default function AdminStudioPage() {
         chapters (
           id, title, order_index,
           lessons (
-            id, slug, title, content_md, video_url, order_index, has_task, task_instruction, is_free_preview
+            id, slug, title, content_md, video_url, thumbnail_url, attachment_url, attachment_name, min_quiz_score, order_index, has_task, task_instruction, is_free_preview
           )
         )
       `
